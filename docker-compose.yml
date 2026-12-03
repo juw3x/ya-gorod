@@ -4,13 +4,15 @@ services:
     container_name: ya-gorod-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: yagorod
-      POSTGRES_PASSWORD: yagorod_secret
-      POSTGRES_DB: yagorod
+      POSTGRES_USER: ${POSTGRES_USER:-yagorod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yagorod_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-yagorod}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U yagorod -d yagorod"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-yagorod} -d ${POSTGRES_DB:-yagorod}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -25,22 +27,39 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://yagorod:yagorod_secret@db:5432/yagorod
-      TG_CHANNELS: afisha_noyabrsk,yanao_official,noyabrsk_info,mig_noyabrsk
-      PARSE_INTERVAL_SECONDS: '300'
+      DATABASE_URL: ${DATABASE_URL:-postgresql://yagorod:yagorod_secret@db:5432/yagorod}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me}
+      TG_CHANNELS: ${TG_CHANNELS:-afisha_noyabrsk,yanao_official,noyabrsk_info,mig_noyabrsk}
+      PARSE_INTERVAL_SECONDS: ${PARSE_INTERVAL_SECONDS:-300}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - media_data:/app/media
+    networks:
+      - backend-net
+      - frontend-net
+    security_opt:
+      - no-new-privileges:true
 
   ya-gorod-app:
     build:
-      context: .
+      context: ./frontend
       dockerfile: Dockerfile
+      args:
+        API_URL: ${API_URL:-http://localhost:8000}
     container_name: ya-gorod-app
     restart: unless-stopped
     ports:
-      - "8088:80"
+      - "8088:8080"
+    networks:
+      - frontend-net
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  frontend-net:
+  backend-net:
 
 volumes:
   pgdata:

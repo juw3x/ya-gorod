@@ -1,0 +1,14 @@
+.git
+.gitignore
+.dart_tool/
+build/
+.idea/
+*.iml
+Dockerfile
+.dockerignore
+android/
+ios/
+linux/
+macos/
+windows/
+test/
