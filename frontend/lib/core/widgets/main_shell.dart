@@ -107,7 +107,7 @@ class AppHeaderBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     YaLogoBadge(size: 40),
-                    SizedBox(width: 12),
+                    SizedBox(width: 14),
                     Text(
                       'Ноябрьск',
                       style: TextStyle(
@@ -374,7 +374,7 @@ class AppDrawer extends StatelessWidget {
                     child: Row(
                       children: [
                         const YaLogoBadge(size: 40),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
                         const Text(
                           'Ноябрьск',
                           style: TextStyle(
@@ -540,33 +540,30 @@ class AppDrawer extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             color: selected
                 ? Colors.white.withValues(alpha: 0.10)
-                : Colors.white.withValues(alpha: 0.01),
+                : Colors.white.withValues(alpha: 0.02),
             border: Border.all(
               color: selected
-                  ? Colors.white.withValues(alpha: 0.60)
-                  : Colors.white.withValues(alpha: 0.24),
+                  ? Colors.white.withValues(alpha: 0.72)
+                  : Colors.white.withValues(alpha: 0.28),
               width: 1,
             ),
           ),
           child: Stack(
+            fit: StackFit.expand,
             children: [
               if (selected)
-                Positioned(
-                  left: 36,
-                  right: 36,
-                  bottom: -16,
-                  height: 30,
+                Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: RadialGradient(
-                        center: const Alignment(0.0, 0.4),
-                        radius: 0.95,
+                        center: const Alignment(0.0, 1.35),
+                        radius: 1.55,
                         colors: [
-                          AppColors.accentCyan.withValues(alpha: 0.85),
-                          AppColors.accentCyan.withValues(alpha: 0.22),
+                          AppColors.accentCyan.withValues(alpha: 0.80),
+                          AppColors.accentCyan.withValues(alpha: 0.30),
                           Colors.transparent,
                         ],
-                        stops: const [0.0, 0.55, 1.0],
+                        stops: const [0.0, 0.38, 0.85],
                       ),
                     ),
                   ),
@@ -576,25 +573,18 @@ class AppDrawer extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(title, style: AppTypography.menuLink),
-                    if (!selected)
-                      Container(
-                        width: 26,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8.3),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.55),
-                            width: 1,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: const AppSvgIcon(
-                          AppIcons.menuArrow,
-                          size: 12,
-                          color: Colors.white,
-                        ),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        height: 22 / 15,
                       ),
+                    ),
+                    if (!selected)
+                      const FigmaPillArrow(width: 28, height: 20),
                   ],
                 ),
               ),
@@ -617,7 +607,7 @@ class AppDrawer extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(child: Text(title, style: AppTypography.menuLink)),
-            const AppSvgIcon(AppIcons.menuArrow, size: 18, color: Colors.white),
+            const FigmaPillArrow(width: 26, height: 18),
           ],
         ),
       ),

@@ -35,6 +35,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  static const int _initialPageSize = 5;
+  static const int _pageStep = 10;
+
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _afishaKey = GlobalKey();
 
@@ -42,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<BannerItem> _banners = [];
   List<_AfishaEntry> _allEntries = [];
 
-  int _visibleCount = 20;
+  int _visibleCount = _initialPageSize;
   Timer? _autoRefreshTimer;
   bool _isLoading = true;
   String? _loadError;
@@ -102,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _stories = data.stories;
         _banners = data.banners;
         _allEntries = _buildEntries(data.events);
-        _visibleCount = 20;
+        if (!silent) _visibleCount = _initialPageSize;
         _isLoading = false;
       });
     } catch (_) {
@@ -235,17 +238,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       const SizedBox(height: 14),
     ];
 
-    var adCounter = 0;
+    var renderedCards = 0;
+    var adIndex = 0;
     for (final entryGroup in grouped.entries) {
       contentWidgets.add(
         ResponsiveContainer(child: _buildDateBadge(entryGroup.key)),
       );
-      if (adCounter == 0) {
-        adCounter++;
-        contentWidgets.add(
-          ResponsiveContainer(child: _buildAdBanner(adCounter)),
-        );
-      }
 
       if (isDesktop) {
         final items = entryGroup.value;
@@ -271,21 +269,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         );
       } else {
-        for (var i = 0; i < entryGroup.value.length; i++) {
+        for (final item in entryGroup.value) {
           contentWidgets.add(
             ResponsiveContainer(
-              child: _EventCard(entry: entryGroup.value[i], isDesktop: false),
+              child: _EventCard(entry: item, isDesktop: false),
             ),
           );
-          if ((i + 1) % 4 == 0) {
-            adCounter++;
+          renderedCards++;
+          if (renderedCards % 3 == 0) {
             contentWidgets.add(
-              ResponsiveContainer(child: _buildAdBanner(adCounter)),
+              ResponsiveContainer(child: _buildAdBanner(adIndex)),
             );
+            adIndex++;
           }
         }
       }
-      contentWidgets.add(const SizedBox(height: 10));
+      contentWidgets.add(const SizedBox(height: 8));
     }
 
     if (_visibleCount < _allEntries.length) {
@@ -295,7 +294,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             padding: const EdgeInsets.only(top: 6),
             child: PrimaryGradientButton(
               label: 'Показать ещё мероприятия',
-              onTap: () => setState(() => _visibleCount += 20),
+              onTap: () => setState(() => _visibleCount += _pageStep),
             ),
           ),
         ),
@@ -379,74 +378,112 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildAdBanner(int number) {
-    final palettes = [
-      [const Color(0xFFFF6D8F), const Color(0xFFD6456D)],
-      [const Color(0xFF00957C), const Color(0xFF00B294)],
-      [const Color(0xFF258DE1), const Color(0xFF157FFF)],
+  Widget _buildAdBanner(int index) {
+    final ads = [
+      (
+        title: 'Время быть вместе!',
+        subtitle: 'Новый год в Москве заряжает добром',
+        colors: [const Color(0xFFD9436B), const Color(0xFFEA537B)],
+        accentIcon: Icons.celebration_outlined,
+      ),
+      (
+        title: 'Голосуй онлайн!',
+        subtitle: 'И получи 5000 баллов на счет',
+        colors: [const Color(0xFF008B74), const Color(0xFF00A88D)],
+        accentIcon: Icons.location_city_outlined,
+      ),
+      (
+        title: 'Партнёры «Я-Город»',
+        subtitle: 'Городские события и спецпредложения',
+        colors: [const Color(0xFF258DE1), const Color(0xFF157FFF)],
+        accentIcon: Icons.star_outline_rounded,
+      ),
     ];
-    final colors = palettes[(number - 1) % palettes.length];
+    final ad = ads[index % ads.length];
 
     return Container(
+      height: 156,
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: colors,
+          colors: ad.colors,
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Stack(
         children: [
-          Expanded(
+          Positioned(
+            right: -12,
+            bottom: -14,
+            child: Icon(
+              ad.accentIcon,
+              size: 136,
+              color: Colors.white.withValues(alpha: 0.18),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'РЕКЛАМА',
                   style: AppTypography.sectionCaption.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: Colors.white.withValues(alpha: 0.90),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const Spacer(),
                 Text(
-                  'Партнёры «Я-Город» #$number',
+                  ad.title,
                   style: const TextStyle(
                     fontFamily: AppTypography.fontFamily,
                     color: Colors.white,
-                    fontSize: 18,
+                    fontSize: 24,
                     fontWeight: FontWeight.w700,
+                    height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'Место для вашего объявления в Ноябрьске',
-                  style: TextStyle(
-                    fontFamily: AppTypography.fontFamily,
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 13,
-                  ),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        ad.subtitle,
+                        style: TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          color: Colors.white.withValues(alpha: 0.94),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        '16+',
+                        style: TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Text(
-              '16+',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-              ),
             ),
           ),
         ],
@@ -461,11 +498,18 @@ class _EventCard extends StatelessWidget {
 
   const _EventCard({required this.entry, required this.isDesktop});
 
+  String? _normalizeCategory(String raw) {
+    final c = raw.trim();
+    if (c.isEmpty || c.toLowerCase() == 'другое') return null;
+    return c.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final event = entry.event;
     final timeText = entry.periodRangeLabel ?? entry.timeLabel;
     final priceText = event.displayPrice;
+    final categoryLabel = _normalizeCategory(event.category);
     final radius = isDesktop ? AppSpacing.radiusLg : AppSpacing.radiusMd;
 
     return Padding(
@@ -473,65 +517,57 @@ class _EventCard extends StatelessWidget {
       child: InteractiveScale(
         onTap: () => context.push('/home/event', extra: event),
         child: Container(
-          padding: EdgeInsets.all(isDesktop ? 14 : 6),
+          height: isDesktop ? 196 : 156,
+          padding: EdgeInsets.all(isDesktop ? 14 : 4),
           decoration: BoxDecoration(
-            color: AppColors.glassCardBg,
+            color: AppColors.surfaceIce,
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: AppColors.glassCardBorder, width: 1),
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14.4),
-                  child: SizedBox(
-                    width: isDesktop ? 120 : 96,
-                    height: isDesktop ? 160 : 144,
-                    child: event.coverUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: event.coverUrl!,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, _, _) => _fallbackPoster(),
-                          )
-                        : _fallbackPoster(),
-                  ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14.4),
+                child: SizedBox(
+                  width: isDesktop ? 128 : 96,
+                  child: event.coverUrl != null
+                      ? CachedNetworkImage(
+                          imageUrl: event.coverUrl!,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) => _fallbackPoster(),
+                        )
+                      : _fallbackPoster(),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              event.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.cardTitle(isDesktop),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              event.venueName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.cardSubtitle(
-                                isDesktop,
-                                color: Colors.white.withValues(alpha: 0.84),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.cardTitle(isDesktop),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            event.venueName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.cardSubtitle(isDesktop),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          if (categoryLabel != null) ...[
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
@@ -542,41 +578,45 @@ class _EventCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                               ),
                               child: Text(
-                                event.category.toUpperCase(),
+                                categoryLabel,
                                 style: const TextStyle(
                                   fontFamily: AppTypography.fontFamily,
-                                  color: Color(0xFF7FD0EC),
-                                  fontSize: 10,
+                                  color: AppColors.badgeCyanText,
+                                  fontSize: 9,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.4,
                                 ),
                               ),
                             ),
-                            if (priceText != null)
-                              ClipPath(
-                                clipper: const TicketClipper(),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  color: AppColors.ticketBlue,
-                                  child: Text(
-                                    priceText,
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.fontFamily,
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                            const SizedBox(width: 4),
+                          ],
+                          if (priceText != null)
+                            ClipPath(
+                              clipper: const TicketClipper(notchesPerSide: 3),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                color: AppColors.ticketBlue,
+                                child: Text(
+                                  priceText,
+                                  style: const TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    color: AppColors.textDark,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                            if (timeText != null && timeText.isNotEmpty)
-                              Container(
+                            ),
+                          const Spacer(),
+                          if (timeText != null && timeText.isNotEmpty) ...[
+                            Flexible(
+                              child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 3,
+                                  horizontal: 5,
+                                  vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -590,50 +630,56 @@ class _EventCard extends StatelessWidget {
                                   children: [
                                     const AppSvgIcon(
                                       AppIcons.clock,
-                                      size: 12,
-                                      color: Colors.white,
+                                      size: 11,
+                                      color: AppColors.textDark,
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      timeText,
-                                      style: const TextStyle(
-                                        fontFamily: AppTypography.fontFamily,
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        timeText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          color: AppColors.textDark,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w400,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            if (event.ageRating.isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.ageBadgeBg,
-                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                ),
-                                child: Text(
-                                  event.ageRating,
-                                  style: const TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    color: AppColors.badgeDark,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          if (event.ageRating.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.ageBadgeBg,
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                              ),
+                              child: Text(
+                                event.ageRating,
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  color: AppColors.badgeDark,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

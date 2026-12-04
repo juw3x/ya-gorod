@@ -18,6 +18,8 @@ class NewsScreen extends StatefulWidget {
 }
 
 class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
+  static const int _pageSize = 5;
+
   final ScrollController _scrollController = ScrollController();
   NewsCategory _selectedFilter = NewsCategory.all;
   int _total = 0;
@@ -74,7 +76,7 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
       final page = await ApiRepository.fetchNews(
         category: _selectedFilter,
         offset: reset ? 0 : _loaded.length,
-        limit: 20,
+        limit: _pageSize,
       );
       if (!mounted || currentReq != _requestId) return;
       setState(() {
@@ -126,15 +128,17 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
                     Text('Новости', style: AppTypography.pageTitle(isDesktop)),
                     PrimaryGradientButton(
                       label: 'Предложить новость',
-                      iconAsset: AppIcons.add,
-                      height: 36,
+                      iconAsset: AppIcons.news,
+                      height: 32,
+                      fontSize: 12,
+                      iconSize: 16,
                       expand: false,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       onTap: () => context.go('/propose'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -230,7 +234,7 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -241,18 +245,20 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
                 : Colors.transparent,
             gradient: isSelected
                 ? RadialGradient(
-                    center: const Alignment(0, 1.4),
-                    radius: 1.2,
+                    center: const Alignment(0, 1.35),
+                    radius: 1.4,
                     colors: [
-                      AppColors.accentCyan.withValues(alpha: 0.55),
+                      AppColors.accentCyan.withValues(alpha: 0.85),
+                      AppColors.accentCyan.withValues(alpha: 0.25),
                       Colors.transparent,
                     ],
+                    stops: const [0.0, 0.45, 0.9],
                   )
                 : null,
             border: Border.all(
               color: isSelected
-                  ? AppColors.accentCyan
-                  : Colors.white.withValues(alpha: 0.45),
+                  ? Colors.white.withValues(alpha: 0.90)
+                  : Colors.white.withValues(alpha: 0.50),
               width: 1,
             ),
           ),
@@ -265,6 +271,49 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SourceBadge extends StatelessWidget {
+  final String sourceName;
+  const _SourceBadge({required this.sourceName});
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = sourceName.isNotEmpty ? sourceName[0].toUpperCase() : 'L';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: const BoxDecoration(
+            color: AppColors.badgeDark,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            letter,
+            style: const TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              color: Colors.white,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          sourceName,
+          style: const TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            color: AppColors.textDark,
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -388,6 +437,8 @@ class _NewsCard extends StatelessWidget {
     final hasCover = item.coverUrl != null && item.coverUrl!.isNotEmpty;
     final cardRadius = isDesktop ? AppSpacing.radiusLg : AppSpacing.radiusMd;
     final mediaRadius = isDesktop ? AppSpacing.radiusMd : AppSpacing.radiusSm;
+    final sourceDomain = AppFormatters.extractSourceDomain(item.externalUrl);
+    final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
 
     return Padding(
       padding: EdgeInsets.only(bottom: isDesktop ? 0 : 10),
@@ -398,9 +449,8 @@ class _NewsCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.glassCardBg,
+            color: AppColors.surfaceIce,
             borderRadius: BorderRadius.circular(cardRadius),
-            border: Border.all(color: AppColors.glassCardBorder, width: 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +476,7 @@ class _NewsCard extends StatelessWidget {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -442,57 +492,41 @@ class _NewsCard extends StatelessWidget {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppSvgIcon(
-                              AppIcons.source,
-                              size: 14,
-                              color: Colors.white.withValues(alpha: 0.72),
+                        _SourceBadge(sourceName: sourceDomain),
+                        if (dateText.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              item.categoryLabel,
-                              style: AppTypography.cardSubtitle(
-                                false,
-                                color: Colors.white.withValues(alpha: 0.78),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                              border: Border.all(
+                                color: AppColors.timeBorder,
+                                width: 1,
                               ),
                             ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                            border: Border.all(
-                              color: AppColors.timeBorder,
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AppSvgIcon(
-                                AppIcons.clock,
-                                size: 12,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                item.publishedAtLabel,
-                                style: const TextStyle(
-                                  fontFamily: AppTypography.fontFamily,
-                                  fontSize: 10,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w400,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AppSvgIcon(
+                                  AppIcons.clock,
+                                  size: 12,
+                                  color: AppColors.textDark,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Text(
+                                  dateText,
+                                  style: const TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    fontSize: 10,
+                                    color: AppColors.textDark,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ],
@@ -515,6 +549,9 @@ class _NewsDetailPage extends StatelessWidget {
     final isDesktop = AppBreakpoints.isDesktop(context);
     final hasVideo = item.videoUrl != null && item.videoUrl!.isNotEmpty;
     final hasCover = item.coverUrl != null && item.coverUrl!.isNotEmpty;
+    final sourceDomain = AppFormatters.extractSourceDomain(item.externalUrl);
+    final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
+    final sliderImages = [if (hasCover) item.coverUrl!];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -524,144 +561,151 @@ class _NewsDetailPage extends StatelessWidget {
           ResponsiveContainer(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: InteractiveScale(
+              child: FigmaBackPillButton(
+                label: 'Новости',
                 onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white, width: 1),
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.arrow_back, color: Colors.white, size: 16),
-                      SizedBox(width: 6),
-                      Text('Новости', style: AppTypography.menuLink),
-                    ],
-                  ),
-                ),
               ),
             ),
           ),
           const SizedBox(height: 14),
           ResponsiveContainer(
             padding: isDesktop ? null : EdgeInsets.zero,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(
-                isDesktop ? 40 : 22,
-                isDesktop ? 32 : 20,
-                isDesktop ? 40 : 22,
-                28,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceIce,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(
+                    isDesktop ? 40 : 22,
+                    isDesktop ? 32 : 20,
+                    isDesktop ? 40 : 22,
+                    24,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceIce,
+                    borderRadius: sliderImages.isNotEmpty
+                        ? const BorderRadius.vertical(top: Radius.circular(24))
+                        : BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                          border: Border.all(color: AppColors.timeBorder),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AppSvgIcon(
-                              AppIcons.clock,
-                              size: 12,
-                              color: AppColors.textDark,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              item.publishedAtLabel,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textDark,
-                                fontWeight: FontWeight.w600,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _SourceBadge(sourceName: sourceDomain),
+                          if (dateText.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                border: Border.all(color: AppColors.timeBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const AppSvgIcon(
+                                    AppIcons.clock,
+                                    size: 12,
+                                    color: AppColors.textDark,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    dateText,
+                                    style: const TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontSize: 10,
+                                      color: AppColors.textDark,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.badgeDark,
+                              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                            ),
+                            child: Text(
+                              item.categoryLabel.toUpperCase(),
+                              style: const TextStyle(
+                                fontFamily: AppTypography.fontFamily,
+                                color: AppColors.badgeCyanText,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        item.title,
+                        style: AppTypography.pageTitle(isDesktop).copyWith(
+                          color: AppColors.textDark,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.badgeDark,
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                        ),
-                        child: Text(
-                          item.categoryLabel.toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                      const SizedBox(height: 16),
+                      if (hasVideo) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                          child: _InlineVideoBox(
+                            videoUrl: item.videoUrl!,
+                            coverUrl: item.coverUrl,
+                            height: isDesktop ? 360 : 220,
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 18),
+                      ] else if (hasCover) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                          child: CachedNetworkImage(
+                            imageUrl: item.coverUrl!,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      if (item.content.isNotEmpty && item.content != item.title)
+                        Text(item.content, style: AppTypography.body),
+                      if (item.externalUrl.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        GestureDetector(
+                          onTap: () => launchUrl(
+                            Uri.parse(item.externalUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          child: Text(
+                            'Источник: $sourceDomain ↗',
+                            style: const TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    item.title,
-                    style: AppTypography.pageTitle(isDesktop).copyWith(
-                      color: AppColors.textDark,
-                    ),
+                ),
+                if (sliderImages.isNotEmpty)
+                  FigmaPhotoSlider(
+                    imageUrls: sliderImages,
+                    height: isDesktop ? 380 : 260,
                   ),
-                  const SizedBox(height: 16),
-                  if (hasVideo) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      child: _InlineVideoBox(
-                        videoUrl: item.videoUrl!,
-                        coverUrl: item.coverUrl,
-                        height: isDesktop ? 360 : 220,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                  ] else if (hasCover) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      child: CachedNetworkImage(
-                        imageUrl: item.coverUrl!,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                  ],
-                  if (item.content.isNotEmpty && item.content != item.title)
-                    Text(item.content, style: AppTypography.body),
-                  if (item.externalUrl.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    PrimaryGradientButton(
-                      label: 'Открыть источник',
-                      iconAsset: AppIcons.source,
-                      expand: !isDesktop,
-                      onTap: () => launchUrl(
-                        Uri.parse(item.externalUrl),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              ],
             ),
           ),
           if (isDesktop) const DesktopFooter(),

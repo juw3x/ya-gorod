@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 class AppBreakpoints {
   static const double desktop = 900;
@@ -19,9 +21,6 @@ class AppSpacing {
 
   static double side(BuildContext context) =>
       AppBreakpoints.isDesktop(context) ? desktopSide : mobileSide;
-
-  static double cardRadius(BuildContext context) =>
-      AppBreakpoints.isDesktop(context) ? radiusLg : radiusMd;
 }
 
 class AppColors {
@@ -37,6 +36,7 @@ class AppColors {
   static const Color textMuted = Color(0xFF787986);
 
   static const Color badgeDark = Color(0xFF383850);
+  static const Color badgeCyanText = Color(0xFF23B8DF);
   static const Color ticketBlue = Color(0xFF84B2D2);
   static const Color ageBadgeBg = Color(0xFFCED0DF);
   static const Color timeBorder = Color(0xFFA1A4C2);
@@ -45,8 +45,6 @@ class AppColors {
   static const Color accentCyan = Color(0xFF18F0FF);
   static const Color accentBlue = Color(0xFF007EE6);
 
-  static Color get glassCardBg => surfaceIce.withValues(alpha: 0.20);
-  static Color get glassCardBorder => Colors.white.withValues(alpha: 0.24);
   static Color get drawerOverlay => const Color(0xFF242E46).withValues(alpha: 0.90);
   static Color get mobileNavBg => const Color(0xFF181E53).withValues(alpha: 0.14);
   static Color get mobileNavActive => const Color(0xFF060C2B).withValues(alpha: 0.24);
@@ -81,7 +79,7 @@ class AppTypography {
         color: Colors.white,
       );
 
-  static TextStyle cardTitle(bool desktop, {Color color = Colors.white}) =>
+  static TextStyle cardTitle(bool desktop, {Color color = AppColors.textDark}) =>
       TextStyle(
         fontFamily: fontFamily,
         fontWeight: FontWeight.w700,
@@ -90,7 +88,7 @@ class AppTypography {
         color: color,
       );
 
-  static TextStyle cardSubtitle(bool desktop, {Color color = Colors.white}) =>
+  static TextStyle cardSubtitle(bool desktop, {Color color = AppColors.textDark}) =>
       TextStyle(
         fontFamily: fontFamily,
         fontWeight: FontWeight.w400,
@@ -165,12 +163,56 @@ class AppIcons {
   static const String calendar = 'assets/icons/ic_calendar.svg';
   static const String source = 'assets/icons/ic_source.svg';
   static const String warning = 'assets/icons/ic_warning.svg';
-  static const String menuArrow = 'assets/icons/ic_menu_arrow.svg';
   static const String logoMy = 'assets/icons/logo_my.svg';
 
   static const String logoYaPng = 'assets/images/logo_ya.png';
   static const String logoMaxWhitePng = 'assets/images/logo_max_white.png';
   static const String logoMaxDarkPng = 'assets/images/logo_max_dark.png';
+}
+
+class AppFormatters {
+  static String extractSourceDomain(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return 'Lenta.ru';
+    final uri = Uri.tryParse(trimmed);
+    var host = uri?.host.trim() ?? '';
+    if (host.isEmpty) return 'Lenta.ru';
+    if (host.startsWith('www.')) host = host.substring(4);
+    if (host.isEmpty) return 'Lenta.ru';
+    return host[0].toUpperCase() + host.substring(1);
+  }
+
+  static String formatDateWithMonthUpper(DateTime dt, {String? timeStr}) {
+    final dayMonth = DateFormat('d MMMM', 'ru').format(dt).toUpperCase();
+    final time = (timeStr != null && timeStr.trim().isNotEmpty)
+        ? timeStr.trim()
+        : DateFormat('HH:mm', 'ru').format(dt);
+    return '$dayMonth, $time';
+  }
+
+  static String formatNewsDateLabel(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return '';
+    final iso = DateTime.tryParse(s);
+    if (iso != null) {
+      return formatDateWithMonthUpper(iso);
+    }
+    final dotMatch = RegExp(r'^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?:[,\s]+(\d{1,2}:\d{2}))?$')
+        .firstMatch(s);
+    if (dotMatch != null) {
+      final day = int.parse(dotMatch.group(1)!);
+      final month = int.parse(dotMatch.group(2)!);
+      final yearRaw = dotMatch.group(3);
+      final year = yearRaw == null
+          ? DateTime.now().year
+          : (yearRaw.length == 2 ? 2000 + int.parse(yearRaw) : int.parse(yearRaw));
+      final time = dotMatch.group(4);
+      final dt = DateTime(year, month, day);
+      final dayMonth = DateFormat('d MMMM', 'ru').format(dt).toUpperCase();
+      return time != null ? '$dayMonth, $time' : dayMonth;
+    }
+    return s.toUpperCase();
+  }
 }
 
 class AppSvgIcon extends StatelessWidget {
@@ -194,6 +236,290 @@ class AppSvgIcon extends StatelessWidget {
       colorFilter: color == null
           ? null
           : ColorFilter.mode(color!, BlendMode.srcIn),
+    );
+  }
+}
+
+class FigmaArrowIcon extends StatelessWidget {
+  final bool left;
+  final Color color;
+  final double width;
+  final double height;
+
+  const FigmaArrowIcon({
+    super.key,
+    this.left = false,
+    this.color = Colors.white,
+    this.width = 16,
+    this.height = 12,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(width, height),
+      painter: _ThinArrowPainter(left: left, color: color),
+    );
+  }
+}
+
+class _ThinArrowPainter extends CustomPainter {
+  final bool left;
+  final Color color;
+  const _ThinArrowPainter({required this.left, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.35
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final midY = size.height / 2;
+    canvas.drawLine(Offset(1, midY), Offset(size.width - 1, midY), paint);
+    final head = size.height * 0.42;
+    if (left) {
+      canvas.drawLine(Offset(1, midY), Offset(1 + head, midY - head), paint);
+      canvas.drawLine(Offset(1, midY), Offset(1 + head, midY + head), paint);
+    } else {
+      canvas.drawLine(
+        Offset(size.width - 1, midY),
+        Offset(size.width - 1 - head, midY - head),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(size.width - 1, midY),
+        Offset(size.width - 1 - head, midY + head),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ThinArrowPainter oldDelegate) =>
+      oldDelegate.left != left || oldDelegate.color != color;
+}
+
+class FigmaPillArrow extends StatelessWidget {
+  final bool left;
+  final double width;
+  final double height;
+  final Color color;
+  final Color? fillColor;
+
+  const FigmaPillArrow({
+    super.key,
+    this.left = false,
+    this.width = 30,
+    this.height = 20,
+    this.color = Colors.white,
+    this.fillColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: fillColor,
+        borderRadius: BorderRadius.circular(height / 2),
+        border: Border.all(color: color.withValues(alpha: 0.85), width: 1),
+      ),
+      alignment: Alignment.center,
+      child: FigmaArrowIcon(
+        left: left,
+        color: color,
+        width: width * 0.48,
+        height: height * 0.52,
+      ),
+    );
+  }
+}
+
+class FigmaBackPillButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const FigmaBackPillButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveScale(
+      onTap: onTap,
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1),
+          color: Colors.white.withValues(alpha: 0.06),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const FigmaArrowIcon(left: true, width: 15, height: 11),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FigmaPhotoSlider extends StatefulWidget {
+  final List<String> imageUrls;
+  final double height;
+  final BorderRadius borderRadius;
+  final ValueChanged<String>? onImageTap;
+
+  const FigmaPhotoSlider({
+    super.key,
+    required this.imageUrls,
+    this.height = 260,
+    this.borderRadius = const BorderRadius.vertical(bottom: Radius.circular(24)),
+    this.onImageTap,
+  });
+
+  @override
+  State<FigmaPhotoSlider> createState() => _FigmaPhotoSliderState();
+}
+
+class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
+  final PageController _controller = PageController();
+  int _current = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _step(int delta) {
+    if (widget.imageUrls.length <= 1) return;
+    final next = (_current + delta).clamp(0, widget.imageUrls.length - 1);
+    _controller.animateToPage(
+      next,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.imageUrls.isEmpty) return const SizedBox.shrink();
+    final total = widget.imageUrls.length;
+    final dotCount = total > 1 ? total : 3;
+
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: widget.borderRadius,
+          child: SizedBox(
+            height: widget.height,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
+                  controller: _controller,
+                  itemCount: total,
+                  onPageChanged: (i) => setState(() => _current = i),
+                  itemBuilder: (_, i) {
+                    final url = widget.imageUrls[i];
+                    return GestureDetector(
+                      onTap: widget.onImageTap != null
+                          ? () => widget.onImageTap!(url)
+                          : null,
+                      child: CachedNetworkImage(
+                        imageUrl: url,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => Container(
+                          color: AppColors.badgeDark,
+                          child: const Icon(
+                            Icons.photo_outlined,
+                            color: Colors.white54,
+                            size: 40,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                Positioned(
+                  left: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: InteractiveScale(
+                      onTap: () => _step(-1),
+                      child: FigmaPillArrow(
+                        left: true,
+                        width: 44,
+                        height: 28,
+                        fillColor: Colors.black.withValues(alpha: 0.22),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: InteractiveScale(
+                      onTap: () => _step(1),
+                      child: FigmaPillArrow(
+                        left: false,
+                        width: 44,
+                        height: 28,
+                        fillColor: Colors.black.withValues(alpha: 0.22),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            dotCount,
+            (i) {
+              final active = i == (_current % dotCount);
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: 14,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: active
+                      ? Colors.white
+                      : const Color(0xFFACACAC).withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -278,6 +604,8 @@ class PrimaryGradientButton extends StatelessWidget {
   final String? iconAsset;
   final VoidCallback? onTap;
   final double height;
+  final double fontSize;
+  final double iconSize;
   final EdgeInsetsGeometry padding;
   final bool expand;
   final bool loading;
@@ -288,6 +616,8 @@ class PrimaryGradientButton extends StatelessWidget {
     this.iconAsset,
     this.onTap,
     this.height = 48,
+    this.fontSize = 14,
+    this.iconSize = 20,
     this.padding = const EdgeInsets.symmetric(horizontal: 20),
     this.expand = true,
     this.loading = false,
@@ -324,17 +654,17 @@ class PrimaryGradientButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (iconAsset != null) ...[
-                  AppSvgIcon(iconAsset!, size: 20, color: Colors.white),
+                  AppSvgIcon(iconAsset!, size: iconSize, color: Colors.white),
                   const SizedBox(width: 8),
                 ],
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTypography.fontFamily,
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: fontSize,
                     fontWeight: FontWeight.w600,
-                    height: 20 / 14,
+                    height: 1.2,
                   ),
                 ),
               ],
@@ -479,22 +809,27 @@ class _AuroraPainter extends CustomPainter {
 }
 
 class TicketClipper extends CustomClipper<Path> {
-  const TicketClipper();
+  final int notchesPerSide;
+  const TicketClipper({this.notchesPerSide = 3});
 
   @override
   Path getClip(Size size) {
-    const r = 3.6;
-    final midY = size.height / 2;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)),
       );
-    final cutouts = Path()
-      ..addOval(Rect.fromCircle(center: Offset(0, midY), radius: r))
-      ..addOval(Rect.fromCircle(center: Offset(size.width, midY), radius: r));
+    final cutouts = Path();
+    final step = size.height / (notchesPerSide + 1);
+    final r = (step * 0.32).clamp(1.8, 3.6);
+    for (var i = 1; i <= notchesPerSide; i++) {
+      final y = step * i;
+      cutouts.addOval(Rect.fromCircle(center: Offset(0, y), radius: r));
+      cutouts.addOval(Rect.fromCircle(center: Offset(size.width, y), radius: r));
+    }
     return Path.combine(PathOperation.difference, path, cutouts);
   }
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+  bool shouldReclip(covariant TicketClipper oldClipper) =>
+      oldClipper.notchesPerSide != notchesPerSide;
 }

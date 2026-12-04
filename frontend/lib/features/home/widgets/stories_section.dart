@@ -1,33 +1,61 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/home_models.dart';
+
+class _TopicGroup {
+  final String title;
+  final List<StoryItem> items;
+  const _TopicGroup({required this.title, required this.items});
+}
 
 class StoriesSection extends StatelessWidget {
   final List<StoryItem> stories;
   const StoriesSection({super.key, required this.stories});
 
+  List<_TopicGroup> _groupByTopic(List<StoryItem> list) {
+    final map = <String, List<StoryItem>>{};
+    for (final s in list) {
+      final key = s.title.trim().isEmpty ? 'События' : s.title.trim();
+      map.putIfAbsent(key, () => []).add(s);
+    }
+    return map.entries
+        .map((e) => _TopicGroup(title: e.key, items: e.value))
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (stories.isEmpty) return const SizedBox.shrink();
+    final groups = _groupByTopic(stories);
+    final side = AppSpacing.side(context);
+
     return SizedBox(
       height: 112,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: side),
         scrollDirection: Axis.horizontal,
-        itemCount: stories.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
+        itemCount: groups.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final story = stories[index];
-          return GestureDetector(
+          final group = groups[index];
+          final cover = group.items.first;
+          return InteractiveScale(
             onTap: () => Navigator.of(context, rootNavigator: true).push(
               PageRouteBuilder(
                 opaque: false,
-                transitionDuration: const Duration(milliseconds: 280),
-                reverseTransitionDuration: const Duration(milliseconds: 220),
-                pageBuilder: (_, __, ___) => _StoryViewer(stories: stories, initialIndex: index),
-                transitionsBuilder: (_, animation, __, child) {
-                  final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+                transitionDuration: const Duration(milliseconds: 260),
+                reverseTransitionDuration: const Duration(milliseconds: 200),
+                pageBuilder: (_, _, _) => _StoryViewer(
+                  topicTitle: group.title,
+                  stories: group.items,
+                ),
+                transitionsBuilder: (_, animation, _, child) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  );
                   return FadeTransition(
                     opacity: curved,
                     child: ScaleTransition(
@@ -38,38 +66,67 @@ class StoriesSection extends StatelessWidget {
                 },
               ),
             ),
-            child: SizedBox(
-              width: 78,
-              child: Column(
-                children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF2B3A67), width: 2),
-                    ),
-                    child: ClipOval(
-                      child: story.previewUrl != null
-                          ? CachedNetworkImage(
-                              imageUrl: story.previewUrl!,
-                              fit: BoxFit.cover,
-                              fadeInDuration: const Duration(milliseconds: 180),
-                              errorWidget: (_, __, ___) => _fallbackIcon(story.isVideo),
-                            )
-                          : _fallbackIcon(story.isVideo),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    story.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 11, height: 1.15),
+            child: Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
                 ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18.5),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (cover.previewUrl != null && cover.previewUrl!.isNotEmpty)
+                      CachedNetworkImage(
+                        imageUrl: cover.previewUrl!,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => _fallbackBg(index),
+                      )
+                    else
+                      _fallbackBg(index),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            const Color(0xFF0A4E78).withValues(alpha: 0.62),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.25),
+                          ],
+                          stops: const [0.0, 0.55, 1.0],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                      child: Text(
+                        group.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -78,30 +135,44 @@ class StoriesSection extends StatelessWidget {
     );
   }
 
-  Widget _fallbackIcon(bool isVideo) => Container(
-        color: const Color(0xFFDCE1EA),
-        child: Icon(isVideo ? Icons.play_circle_outline : Icons.auto_awesome, color: const Color(0xFF2B3A67)),
-      );
+  Widget _fallbackBg(int index) {
+    final palettes = [
+      [const Color(0xFF1F6DA8), const Color(0xFF0D2D52)],
+      [const Color(0xFF2D86C9), const Color(0xFF3E4EB8)],
+      [const Color(0xFF5647C9), const Color(0xFF189CD8)],
+      [const Color(0xFF1995B8), const Color(0xFF1F4E8C)],
+    ];
+    final colors = palettes[index % palettes.length];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+    );
+  }
 }
 
 class _StoryViewer extends StatefulWidget {
+  final String topicTitle;
   final List<StoryItem> stories;
-  final int initialIndex;
-  const _StoryViewer({required this.stories, required this.initialIndex});
+
+  const _StoryViewer({required this.topicTitle, required this.stories});
 
   @override
   State<_StoryViewer> createState() => _StoryViewerState();
 }
 
 class _StoryViewerState extends State<_StoryViewer> {
-  late int _index;
+  int _index = 0;
   bool _isExpanded = false;
   VideoPlayerController? _videoController;
 
   @override
   void initState() {
     super.initState();
-    _index = widget.initialIndex;
     _initMedia();
   }
 
@@ -126,9 +197,7 @@ class _StoryViewerState extends State<_StoryViewer> {
 
   void _step(int delta) {
     final next = _index + delta;
-    if (next < 0 || next >= widget.stories.length) {
-      return;
-    }
+    if (next < 0 || next >= widget.stories.length) return;
     setState(() {
       _index = next;
       _isExpanded = false;
@@ -156,9 +225,10 @@ class _StoryViewerState extends State<_StoryViewer> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Медиа (фото или видео)
             Center(
-              child: story.isVideo && _videoController != null && _videoController!.value.isInitialized
+              child: story.isVideo &&
+                      _videoController != null &&
+                      _videoController!.value.isInitialized
                   ? AspectRatio(
                       aspectRatio: _videoController!.value.aspectRatio,
                       child: VideoPlayer(_videoController!),
@@ -169,22 +239,31 @@ class _StoryViewerState extends State<_StoryViewer> {
                           fit: BoxFit.contain,
                           width: double.infinity,
                           height: double.infinity,
-                          fadeInDuration: const Duration(milliseconds: 200),
-                          errorWidget: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white54, size: 48),
+                          errorWidget: (_, _, _) => const Icon(
+                            Icons.broken_image,
+                            color: Colors.white54,
+                            size: 48,
+                          ),
                         )
                       : const Icon(Icons.auto_awesome, color: Colors.white54, size: 48),
             ),
-
-            // Зоны нажатия влево / вправо (работают, когда текст свёрнут)
             if (!_isExpanded)
               Row(
                 children: [
-                  Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => _step(-1))),
-                  Expanded(child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => _step(1))),
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () => _step(-1),
+                    ),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () => _step(1),
+                    ),
+                  ),
                 ],
               ),
-
-            // Верхний сегментный индикатор и кнопка закрытия
             Positioned(
               top: 10,
               left: 12,
@@ -208,12 +287,38 @@ class _StoryViewerState extends State<_StoryViewer> {
                   ),
                   const SizedBox(height: 10),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black45,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          widget.topicTitle,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        decoration: const BoxDecoration(
+                          color: Colors.black45,
+                          shape: BoxShape.circle,
+                        ),
                         child: IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white),
+                          icon: const AppSvgIcon(
+                            AppIcons.close,
+                            size: 20,
+                            color: Colors.white,
+                          ),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ),
@@ -222,64 +327,58 @@ class _StoryViewerState extends State<_StoryViewer> {
                 ],
               ),
             ),
-
-            // Нижний блок с мягким градиентом и плавно раскрывающимся текстом
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 280),
+                duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
                 padding: EdgeInsets.fromLTRB(16, _isExpanded ? 56 : 36, 16, 18),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: _isExpanded ? const [0.0, 0.25, 1.0] : const [0.0, 0.45, 1.0],
-                    colors: _isExpanded
-                        ? [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.72),
-                            Colors.black.withValues(alpha: 0.90),
-                          ]
-                        : [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.58),
-                            Colors.black.withValues(alpha: 0.82),
-                          ],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: _isExpanded ? 0.88 : 0.78),
+                    ],
                   ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.bottomLeft,
-                      child: _isExpanded
-                          ? ConstrainedBox(
-                              constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.55),
-                              child: SingleChildScrollView(
-                                child: Text(
-                                  fullText,
-                                  style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.45),
-                                ),
-                              ),
-                            )
-                          : Text(
-                              fullText,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                height: 1.35,
-                                fontWeight: FontWeight.w500,
-                              ),
+                    if (_isExpanded)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Text(
+                            fullText,
+                            style: const TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              color: Colors.white,
+                              fontSize: 15,
+                              height: 1.45,
                             ),
-                    ),
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        fullText,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          color: Colors.white,
+                          fontSize: 15,
+                          height: 1.35,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
