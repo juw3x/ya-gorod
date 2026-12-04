@@ -73,14 +73,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           '${NoyabrskTime.formatAfishaDate(event.periodEnd!)}';
     }
     if (event.sessions.isEmpty) return 'Дата уточняется';
-    final lines = event.sessions.map((s) {
+    return event.sessions.map((s) {
       final dayMonth = DateFormat('d MMMM', 'ru').format(s.date);
       final time = s.startTime == null
           ? ''
-          : (s.endTime != null ? ', ${s.startTime} — ${s.endTime}' : ', ${s.startTime}');
+          : (s.endTime != null
+              ? ', ${s.startTime} — ${s.endTime}'
+              : ', ${s.startTime}');
       return '$dayMonth$time';
-    });
-    return lines.join('\n');
+    }).join('\n');
   }
 
   Future<void> _openMap(EventModel event) async {
@@ -153,7 +154,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           ResponsiveContainer(
             padding: isDesktop ? null : EdgeInsets.zero,
             child: Column(
@@ -165,7 +166,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ),
                     child: CachedNetworkImage(
                       imageUrl: event.coverUrl!,
-                      height: isDesktop ? 420 : 320,
+                      height: isDesktop ? 420 : 360,
                       width: double.infinity,
                       fit: BoxFit.cover,
                       errorWidget: (_, _, _) => const SizedBox.shrink(),
@@ -175,7 +176,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   width: double.infinity,
                   padding: EdgeInsets.fromLTRB(
                     isDesktop ? 40 : 22,
-                    20,
+                    16,
                     isDesktop ? 40 : 22,
                     24,
                   ),
@@ -201,31 +202,29 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           if (event.category.trim().isNotEmpty &&
                               event.category.trim().toLowerCase() != 'другое')
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
+                              height: 22,
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
                               decoration: BoxDecoration(
                                 color: AppColors.badgeDark,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                               ),
+                              alignment: Alignment.center,
                               child: Text(
                                 event.category.toUpperCase(),
                                 style: const TextStyle(
                                   fontFamily: AppTypography.fontFamily,
-                                  color: AppColors.badgeCyanText,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accentCyan,
+                                  fontSize: 8,
+                                  height: 12 / 8,
                                   letterSpacing: 0.4,
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
                             ),
                           if (headerDate.isNotEmpty)
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
+                              height: 22,
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                                 border: Border.all(color: AppColors.timeBorder),
@@ -238,13 +237,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     size: 12,
                                     color: AppColors.textDark,
                                   ),
-                                  const SizedBox(width: 4),
+                                  const SizedBox(width: 6),
                                   Text(
                                     headerDate,
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,
                                       color: AppColors.textDark,
-                                      fontSize: 10,
+                                      fontSize: 8,
+                                      height: 12 / 8,
                                       fontWeight: FontWeight.w400,
                                     ),
                                   ),
@@ -253,44 +253,45 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             ),
                           if (event.ageRating.isNotEmpty)
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 4,
-                              ),
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
                               decoration: BoxDecoration(
                                 color: AppColors.ageBadgeBg,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                               ),
+                              alignment: Alignment.center,
                               child: Text(
                                 event.ageRating,
                                 style: const TextStyle(
                                   fontFamily: AppTypography.fontFamily,
-                                  color: AppColors.badgeDark,
+                                  color: AppColors.textDark,
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w600,
+                                  height: 14 / 10,
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       Text(
                         event.title,
                         style: AppTypography.pageTitle(isDesktop).copyWith(
                           color: AppColors.textDark,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
                       const Text(
                         'О мероприятии',
                         style: TextStyle(
                           fontFamily: AppTypography.fontFamily,
                           color: AppColors.textDark,
                           fontSize: 16,
+                          height: 20 / 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
                       if (event.description.isNotEmpty) ...[
                         Text(event.description, style: AppTypography.body),
                         const SizedBox(height: 12),
@@ -335,20 +336,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 32),
                       const Text(
                         'Подробности',
                         style: TextStyle(
                           fontFamily: AppTypography.fontFamily,
                           color: AppColors.textDark,
-                          fontSize: 18,
+                          fontSize: 16,
+                          height: 20 / 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
                         decoration: BoxDecoration(
                           color: AppColors.cardWhite,
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -356,140 +358,98 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'МЕСТО ПРОВЕДЕНИЯ',
-                              style: AppTypography.sectionCaption.copyWith(
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              event.venueName,
-                              style: const TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                color: AppColors.textDark,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              ),
-                            ),
-                            if (event.venueAddress.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                event.venueAddress,
-                                style: const TextStyle(
-                                  fontFamily: AppTypography.fontFamily,
-                                  color: AppColors.textDark,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 12),
-                            InteractiveScale(
-                              onTap: () => _openMap(event),
-                              child: Container(
-                                height: 76,
-                                width: double.infinity,
-                                clipBehavior: Clip.antiAlias,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF9EB0C4),
-                                      Color(0xFF8398B0),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'МЕСТО ПРОВЕДЕНИЯ',
+                                    style: AppTypography.detailCardCaption,
                                   ),
-                                ),
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: CustomPaint(painter: _MapGridPainter()),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    event.venueName,
+                                    style: const TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      color: AppColors.textDark,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                      height: 22 / 14,
                                     ),
-                                    Positioned(
-                                      left: 14,
-                                      bottom: 12,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black.withValues(alpha: 0.16),
-                                          borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              'Смотреть на карте',
-                                              style: TextStyle(
-                                                fontFamily: AppTypography.fontFamily,
-                                                color: Colors.white,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w400,
-                                              ),
-                                            ),
-                                            SizedBox(width: 6),
-                                            Icon(
-                                              Icons.north_east,
-                                              color: Colors.white,
-                                              size: 14,
-                                            ),
-                                          ],
-                                        ),
+                                  ),
+                                  if (event.venueAddress.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      event.venueAddress,
+                                      style: const TextStyle(
+                                        fontFamily: AppTypography.fontFamily,
+                                        color: AppColors.textDark,
+                                        fontSize: 12,
+                                        height: 18 / 12,
                                       ),
                                     ),
                                   ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            InteractiveScale(
+                              onTap: () => _openMap(event),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: SizedBox(
+                                  height: 84,
+                                  width: double.infinity,
+                                  child: Image.asset(
+                                    AppIcons.eventMapBgPng,
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(16),
+                        constraints: const BoxConstraints(minHeight: 96),
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                         decoration: BoxDecoration(
                           color: AppColors.cardWhite,
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
+                            const Text(
                               'ВРЕМЯ ПРОВЕДЕНИЯ',
-                              style: AppTypography.sectionCaption.copyWith(
-                                color: AppColors.textMuted,
-                              ),
+                              style: AppTypography.detailCardCaption,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 16),
                             Text(
                               _detailsScheduleText(event),
                               style: const TextStyle(
                                 fontFamily: AppTypography.fontFamily,
                                 color: AppColors.textDark,
-                                fontSize: 16,
+                                fontSize: 14,
+                                height: 22 / 14,
                                 fontWeight: FontWeight.w700,
-                                height: 1.3,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       Row(
                         children: [
                           Expanded(
-                            flex: 1,
+                            flex: 124,
                             child: Container(
-                              height: 92,
-                              padding: const EdgeInsets.all(16),
+                              height: 96,
+                              padding: const EdgeInsets.fromLTRB(24, 23, 16, 23),
                               decoration: BoxDecoration(
                                 color: AppColors.cardWhite,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -498,18 +458,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
+                                  const Text(
                                     'ВОЗРАСТ',
-                                    style: AppTypography.sectionCaption.copyWith(
-                                      color: AppColors.textMuted,
-                                    ),
+                                    style: AppTypography.detailCardCaption,
                                   ),
                                   Text(
                                     event.ageRating.isEmpty ? '0+' : event.ageRating,
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,
                                       color: AppColors.textDark,
-                                      fontSize: 16,
+                                      fontSize: 14,
+                                      height: 22 / 14,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -519,10 +478,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            flex: 2,
+                            flex: 260,
                             child: Container(
-                              height: 92,
-                              padding: const EdgeInsets.all(16),
+                              height: 96,
+                              padding: const EdgeInsets.fromLTRB(24, 23, 16, 23),
                               decoration: BoxDecoration(
                                 color: AppColors.cardWhite,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -531,11 +490,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
+                                  const Text(
                                     'СТОИМОСТЬ (РУБ)',
-                                    style: AppTypography.sectionCaption.copyWith(
-                                      color: AppColors.textMuted,
-                                    ),
+                                    style: AppTypography.detailCardCaption,
                                   ),
                                   Text(
                                     event.isFree
@@ -546,7 +503,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,
                                       color: AppColors.textDark,
-                                      fontSize: 16,
+                                      fontSize: 14,
+                                      height: 22 / 14,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -562,19 +520,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 if (sliderImages.isNotEmpty)
                   FigmaPhotoSlider(
                     imageUrls: sliderImages,
-                    height: isDesktop ? 380 : 280,
+                    height: isDesktop ? 380 : 326,
                     onImageTap: (url) => _openGalleryPreview(context, url),
                   ),
                 if (priceText != null ||
                     (event.ticketUrl != null && event.ticketUrl!.isNotEmpty))
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (priceText != null)
                           ClipPath(
-                            clipper: const TicketClipper(notchesPerSide: 4),
+                            clipper: const TicketClipper.large(),
                             child: Container(
                               height: 48,
                               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -585,8 +543,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 style: const TextStyle(
                                   fontFamily: AppTypography.fontFamily,
                                   color: AppColors.textDark,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                  height: 24 / 16,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -594,12 +553,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         if (priceText != null &&
                             event.ticketUrl != null &&
                             event.ticketUrl!.isNotEmpty)
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                         if (event.ticketUrl != null && event.ticketUrl!.isNotEmpty)
                           PrimaryGradientButton(
                             label: 'Купить билет',
+                            height: 48,
+                            fontSize: 12,
                             expand: false,
-                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
                             onTap: () => launchUrl(
                               Uri.parse(event.ticketUrl!),
                               mode: LaunchMode.externalApplication,
@@ -616,29 +577,4 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ),
     );
   }
-}
-
-class _MapGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final road = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
-      ..strokeWidth = 3;
-    final thin = Paint()
-      ..color = Colors.white.withValues(alpha: 0.14)
-      ..strokeWidth = 1.5;
-
-    canvas.drawLine(Offset(0, size.height * 0.35), Offset(size.width, size.height * 0.28), road);
-    canvas.drawLine(Offset(0, size.height * 0.78), Offset(size.width, size.height * 0.72), thin);
-    canvas.drawLine(Offset(size.width * 0.28, 0), Offset(size.width * 0.32, size.height), road);
-    canvas.drawLine(Offset(size.width * 0.68, 0), Offset(size.width * 0.63, size.height), thin);
-    canvas.drawCircle(
-      Offset(size.width * 0.36, size.height * 0.30),
-      4.5,
-      Paint()..color = const Color(0xFF1D2C50),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

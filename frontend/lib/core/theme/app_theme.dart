@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -36,7 +37,7 @@ class AppColors {
   static const Color textMuted = Color(0xFF787986);
 
   static const Color badgeDark = Color(0xFF383850);
-  static const Color badgeCyanText = Color(0xFF23B8DF);
+  static const Color sourceCircle = Color(0xFF464F63);
   static const Color ticketBlue = Color(0xFF84B2D2);
   static const Color ageBadgeBg = Color(0xFFCED0DF);
   static const Color timeBorder = Color(0xFFA1A4C2);
@@ -47,24 +48,24 @@ class AppColors {
 
   static Color get drawerOverlay => const Color(0xFF242E46).withValues(alpha: 0.90);
   static Color get mobileNavBg => const Color(0xFF181E53).withValues(alpha: 0.14);
-  static Color get mobileNavActive => const Color(0xFF060C2B).withValues(alpha: 0.24);
+  static Color get mobileNavActive => const Color(0xFF060C2B).withValues(alpha: 0.16);
 
   static const LinearGradient pageGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [bgTop, bgMid1, bgDark, bgMid2, bgBottom],
-    stops: [0.0, 0.22, 0.52, 0.78, 1.0],
+    stops: [0.0, 0.10, 0.36, 0.55, 1.0],
   );
 
   static const RadialGradient primaryButtonGradient = RadialGradient(
-    center: Alignment(0.0, 1.45),
-    radius: 1.55,
+    center: Alignment(0.0, 1.35),
+    radius: 1.45,
     colors: [
       Color(0xFF18F0FF),
       Color(0xFF14DEFB),
       Color(0xFF007EE6),
     ],
-    stops: [0.0, 0.42, 1.0],
+    stops: [0.0, 0.10, 1.0],
   );
 }
 
@@ -121,6 +122,15 @@ class AppTypography {
     letterSpacing: 0.5,
   );
 
+  static const TextStyle detailCardCaption = TextStyle(
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w400,
+    fontSize: 8,
+    height: 12 / 8,
+    letterSpacing: 0.4,
+    color: AppColors.textMuted,
+  );
+
   static const TextStyle navLabel = TextStyle(
     fontFamily: fontFamily,
     fontWeight: FontWeight.w600,
@@ -133,7 +143,7 @@ class AppTypography {
     fontFamily: fontFamily,
     fontWeight: FontWeight.w400,
     fontSize: 10,
-    height: 14 / 10,
+    height: 12 / 10,
     letterSpacing: 0.5,
     color: Colors.white,
   );
@@ -168,6 +178,22 @@ class AppIcons {
   static const String logoYaPng = 'assets/images/logo_ya.png';
   static const String logoMaxWhitePng = 'assets/images/logo_max_white.png';
   static const String logoMaxDarkPng = 'assets/images/logo_max_dark.png';
+  static const String eventMapBgPng = 'assets/images/event_map_bg.png';
+
+  static const List<String> adBanners = [
+    'assets/images/ad_banner_1.png',
+    'assets/images/ad_banner_2.png',
+    'assets/images/ad_banner_3.png',
+  ];
+
+  static const List<String> storyFallbacks = [
+    'assets/images/story_1.png',
+    'assets/images/story_2.png',
+    'assets/images/story_3.png',
+    'assets/images/story_4.png',
+    'assets/images/story_5.png',
+    'assets/images/story_6.png',
+  ];
 }
 
 class AppFormatters {
@@ -194,18 +220,19 @@ class AppFormatters {
     final s = raw.trim();
     if (s.isEmpty) return '';
     final iso = DateTime.tryParse(s);
-    if (iso != null) {
-      return formatDateWithMonthUpper(iso);
-    }
-    final dotMatch = RegExp(r'^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?:[,\s]+(\d{1,2}:\d{2}))?$')
-        .firstMatch(s);
+    if (iso != null) return formatDateWithMonthUpper(iso);
+    final dotMatch = RegExp(
+      r'^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?:[,\s]+(\d{1,2}:\d{2}))?$',
+    ).firstMatch(s);
     if (dotMatch != null) {
       final day = int.parse(dotMatch.group(1)!);
       final month = int.parse(dotMatch.group(2)!);
       final yearRaw = dotMatch.group(3);
       final year = yearRaw == null
           ? DateTime.now().year
-          : (yearRaw.length == 2 ? 2000 + int.parse(yearRaw) : int.parse(yearRaw));
+          : (yearRaw.length == 2
+              ? 2000 + int.parse(yearRaw)
+              : int.parse(yearRaw));
       final time = dotMatch.group(4);
       final dt = DateTime(year, month, day);
       final dayMonth = DateFormat('d MMMM', 'ru').format(dt).toUpperCase();
@@ -250,8 +277,8 @@ class FigmaArrowIcon extends StatelessWidget {
     super.key,
     this.left = false,
     this.color = Colors.white,
-    this.width = 16,
-    this.height = 12,
+    this.width = 14.6,
+    this.height = 10.3,
   });
 
   @override
@@ -272,26 +299,27 @@ class _ThinArrowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 1.35
+      ..strokeWidth = 1.0
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
 
     final midY = size.height / 2;
-    canvas.drawLine(Offset(1, midY), Offset(size.width - 1, midY), paint);
-    final head = size.height * 0.42;
+    canvas.drawLine(Offset(0.5, midY), Offset(size.width - 0.5, midY), paint);
+    final headW = size.width * 0.34;
+    final headH = size.height / 2;
     if (left) {
-      canvas.drawLine(Offset(1, midY), Offset(1 + head, midY - head), paint);
-      canvas.drawLine(Offset(1, midY), Offset(1 + head, midY + head), paint);
+      canvas.drawLine(Offset(0.5, midY), Offset(0.5 + headW, midY - headH), paint);
+      canvas.drawLine(Offset(0.5, midY), Offset(0.5 + headW, midY + headH), paint);
     } else {
       canvas.drawLine(
-        Offset(size.width - 1, midY),
-        Offset(size.width - 1 - head, midY - head),
+        Offset(size.width - 0.5, midY),
+        Offset(size.width - 0.5 - headW, midY - headH),
         paint,
       );
       canvas.drawLine(
-        Offset(size.width - 1, midY),
-        Offset(size.width - 1 - head, midY + head),
+        Offset(size.width - 0.5, midY),
+        Offset(size.width - 0.5 - headW, midY + headH),
         paint,
       );
     }
@@ -302,39 +330,23 @@ class _ThinArrowPainter extends CustomPainter {
       oldDelegate.left != left || oldDelegate.color != color;
 }
 
-class FigmaPillArrow extends StatelessWidget {
-  final bool left;
-  final double width;
-  final double height;
-  final Color color;
-  final Color? fillColor;
-
-  const FigmaPillArrow({
-    super.key,
-    this.left = false,
-    this.width = 30,
-    this.height = 20,
-    this.color = Colors.white,
-    this.fillColor,
-  });
+class FigmaMenuArrowBox extends StatelessWidget {
+  final bool bordered;
+  const FigmaMenuArrowBox({super.key, required this.bordered});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: fillColor,
-        borderRadius: BorderRadius.circular(height / 2),
-        border: Border.all(color: color.withValues(alpha: 0.85), width: 1),
-      ),
+      width: 26,
+      height: bordered ? 20.3 : 18.3,
+      decoration: bordered
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(8.3),
+              border: Border.all(color: Colors.white, width: 1),
+            )
+          : null,
       alignment: Alignment.center,
-      child: FigmaArrowIcon(
-        left: left,
-        color: color,
-        width: width * 0.48,
-        height: height * 0.52,
-      ),
+      child: const FigmaArrowIcon(width: 14.6, height: 10.3),
     );
   }
 }
@@ -355,16 +367,15 @@ class FigmaBackPillButton extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1),
-          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white, width: 1),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const FigmaArrowIcon(left: true, width: 15, height: 11),
+            const FigmaArrowIcon(left: true, width: 18, height: 13),
             const SizedBox(width: 8),
             Text(
               label,
@@ -372,6 +383,7 @@ class FigmaBackPillButton extends StatelessWidget {
                 fontFamily: AppTypography.fontFamily,
                 color: Colors.white,
                 fontSize: 12,
+                height: 20 / 12,
                 fontWeight: FontWeight.w400,
               ),
             ),
@@ -391,7 +403,7 @@ class FigmaPhotoSlider extends StatefulWidget {
   const FigmaPhotoSlider({
     super.key,
     required this.imageUrls,
-    this.height = 260,
+    this.height = 326,
     this.borderRadius = const BorderRadius.vertical(bottom: Radius.circular(24)),
     this.onImageTap,
   });
@@ -420,11 +432,34 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
     );
   }
 
+  Widget _sliderArrow({required bool left, required VoidCallback onTap}) {
+    return InteractiveScale(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            width: 48,
+            height: 30,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.white, width: 1),
+            ),
+            alignment: Alignment.center,
+            child: FigmaArrowIcon(left: left, width: 18, height: 14),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.imageUrls.isEmpty) return const SizedBox.shrink();
     final total = widget.imageUrls.length;
-    final dotCount = total > 1 ? total : 3;
+    final dotCount = total > 1 ? total : 4;
 
     return Column(
       children: [
@@ -462,42 +497,26 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
                   },
                 ),
                 Positioned(
-                  left: 16,
+                  left: 20,
                   top: 0,
                   bottom: 0,
                   child: Center(
-                    child: InteractiveScale(
-                      onTap: () => _step(-1),
-                      child: FigmaPillArrow(
-                        left: true,
-                        width: 44,
-                        height: 28,
-                        fillColor: Colors.black.withValues(alpha: 0.22),
-                      ),
-                    ),
+                    child: _sliderArrow(left: true, onTap: () => _step(-1)),
                   ),
                 ),
                 Positioned(
-                  right: 16,
+                  right: 20,
                   top: 0,
                   bottom: 0,
                   child: Center(
-                    child: InteractiveScale(
-                      onTap: () => _step(1),
-                      child: FigmaPillArrow(
-                        left: false,
-                        width: 44,
-                        height: 28,
-                        fillColor: Colors.black.withValues(alpha: 0.22),
-                      ),
-                    ),
+                    child: _sliderArrow(left: false, onTap: () => _step(1)),
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
@@ -506,13 +525,13 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
               final active = i == (_current % dotCount);
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
+                margin: const EdgeInsets.symmetric(horizontal: 2),
                 width: 14,
                 height: 8,
                 decoration: BoxDecoration(
                   color: active
                       ? Colors.white
-                      : const Color(0xFFACACAC).withValues(alpha: 0.35),
+                      : const Color(0xFFACACAC).withValues(alpha: 0.24),
                   borderRadius: BorderRadius.circular(18),
                 ),
               );
@@ -617,8 +636,8 @@ class PrimaryGradientButton extends StatelessWidget {
     this.onTap,
     this.height = 48,
     this.fontSize = 14,
-    this.iconSize = 20,
-    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+    this.iconSize = 16,
+    this.padding = const EdgeInsets.symmetric(horizontal: 24),
     this.expand = true,
     this.loading = false,
   });
@@ -631,13 +650,6 @@ class PrimaryGradientButton extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: AppColors.primaryButtonGradient,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.accentCyan.withValues(alpha: 0.25),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       alignment: Alignment.center,
       child: loading
@@ -664,7 +676,7 @@ class PrimaryGradientButton extends StatelessWidget {
                     color: Colors.white,
                     fontSize: fontSize,
                     fontWeight: FontWeight.w600,
-                    height: 1.2,
+                    height: 1.25,
                   ),
                 ),
               ],
@@ -809,27 +821,39 @@ class _AuroraPainter extends CustomPainter {
 }
 
 class TicketClipper extends CustomClipper<Path> {
-  final int notchesPerSide;
-  const TicketClipper({this.notchesPerSide = 3});
+  final int notchCount;
+  final double notchRadius;
+  final double edgeInset;
+
+  const TicketClipper.small()
+      : notchCount = 4,
+        notchRadius = 2.0,
+        edgeInset = 1.0;
+
+  const TicketClipper.large()
+      : notchCount = 5,
+        notchRadius = 4.0,
+        edgeInset = 0.0;
 
   @override
   Path getClip(Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)),
-      );
+    final path = Path()..addRect(Offset.zero & size);
     final cutouts = Path();
-    final step = size.height / (notchesPerSide + 1);
-    final r = (step * 0.32).clamp(1.8, 3.6);
-    for (var i = 1; i <= notchesPerSide; i++) {
-      final y = step * i;
-      cutouts.addOval(Rect.fromCircle(center: Offset(0, y), radius: r));
-      cutouts.addOval(Rect.fromCircle(center: Offset(size.width, y), radius: r));
+    final span = size.height - 2 * edgeInset;
+    final step = notchCount > 1 ? span / (notchCount - 1) : 0.0;
+    for (var i = 0; i < notchCount; i++) {
+      final y = edgeInset + step * i;
+      cutouts.addOval(Rect.fromCircle(center: Offset(0, y), radius: notchRadius));
+      cutouts.addOval(
+        Rect.fromCircle(center: Offset(size.width, y), radius: notchRadius),
+      );
     }
     return Path.combine(PathOperation.difference, path, cutouts);
   }
 
   @override
   bool shouldReclip(covariant TicketClipper oldClipper) =>
-      oldClipper.notchesPerSide != notchesPerSide;
+      oldClipper.notchCount != notchCount ||
+      oldClipper.notchRadius != notchRadius ||
+      oldClipper.edgeInset != edgeInset;
 }

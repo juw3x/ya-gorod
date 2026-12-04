@@ -7,14 +7,45 @@ import '../../../data/models/home_models.dart';
 class _TopicGroup {
   final String title;
   final List<StoryItem> items;
-  const _TopicGroup({required this.title, required this.items});
+  final String? fallbackAsset;
+
+  const _TopicGroup({
+    required this.title,
+    required this.items,
+    this.fallbackAsset,
+  });
 }
 
 class StoriesSection extends StatelessWidget {
   final List<StoryItem> stories;
   const StoriesSection({super.key, required this.stories});
 
-  List<_TopicGroup> _groupByTopic(List<StoryItem> list) {
+  static const _defaultTopics = [
+    'Глава города',
+    'Выходные',
+    'Культура',
+    'Спорт',
+    'Семья',
+    'Инфраструктура',
+  ];
+
+  List<_TopicGroup> _buildGroups(List<StoryItem> list) {
+    if (list.isEmpty) {
+      return List.generate(
+        _defaultTopics.length,
+        (i) => _TopicGroup(
+          title: _defaultTopics[i],
+          items: [
+            StoryItem(
+              id: 'topic_$i',
+              title: _defaultTopics[i],
+              description: 'Подборка «${_defaultTopics[i]}» в Ноябрьске',
+            ),
+          ],
+          fallbackAsset: AppIcons.storyFallbacks[i],
+        ),
+      );
+    }
     final map = <String, List<StoryItem>>{};
     for (final s in list) {
       final key = s.title.trim().isEmpty ? 'События' : s.title.trim();
@@ -27,12 +58,11 @@ class StoriesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (stories.isEmpty) return const SizedBox.shrink();
-    final groups = _groupByTopic(stories);
+    final groups = _buildGroups(stories);
     final side = AppSpacing.side(context);
 
     return SizedBox(
-      height: 112,
+      height: 104,
       child: ListView.separated(
         padding: EdgeInsets.symmetric(horizontal: side),
         scrollDirection: Axis.horizontal,
@@ -41,6 +71,10 @@ class StoriesSection extends StatelessWidget {
         itemBuilder: (context, index) {
           final group = groups[index];
           final cover = group.items.first;
+          final width = index == 0 ? 124.0 : 104.0;
+          final useBakedAsset = group.fallbackAsset != null &&
+              (cover.previewUrl == null || cover.previewUrl!.isEmpty);
+
           return InteractiveScale(
             onTap: () => Navigator.of(context, rootNavigator: true).push(
               PageRouteBuilder(
@@ -50,6 +84,7 @@ class StoriesSection extends StatelessWidget {
                 pageBuilder: (_, _, _) => _StoryViewer(
                   topicTitle: group.title,
                   stories: group.items,
+                  fallbackAsset: group.fallbackAsset,
                 ),
                 transitionsBuilder: (_, animation, _, child) {
                   final curved = CurvedAnimation(
@@ -66,90 +101,79 @@ class StoriesSection extends StatelessWidget {
                 },
               ),
             ),
-            child: Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18.5),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (cover.previewUrl != null && cover.previewUrl!.isNotEmpty)
-                      CachedNetworkImage(
-                        imageUrl: cover.previewUrl!,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, _, _) => _fallbackBg(index),
-                      )
-                    else
-                      _fallbackBg(index),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            const Color(0xFF0A4E78).withValues(alpha: 0.62),
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.25),
-                          ],
-                          stops: const [0.0, 0.55, 1.0],
-                        ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                width: width,
+                height: 104,
+                child: useBakedAsset
+                    ? Image.asset(group.fallbackAsset!, fit: BoxFit.cover)
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (cover.previewUrl != null &&
+                              cover.previewUrl!.isNotEmpty)
+                            CachedNetworkImage(
+                              imageUrl: cover.previewUrl!,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, _, _) => Image.asset(
+                                AppIcons.storyFallbacks[
+                                    index % AppIcons.storyFallbacks.length],
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          else
+                            Image.asset(
+                              AppIcons.storyFallbacks[
+                                  index % AppIcons.storyFallbacks.length],
+                              fit: BoxFit.cover,
+                            ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: const Alignment(-0.2, -1.1),
+                                radius: 1.25,
+                                colors: [
+                                  AppColors.accentCyan.withValues(alpha: 0.55),
+                                  const Color(0xFF4459C4).withValues(alpha: 0.32),
+                                  Colors.transparent,
+                                ],
+                                stops: const [0.0, 0.55, 1.0],
+                              ),
+                            ),
+                          ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                width: 1.2,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 12,
+                            top: 12,
+                            right: 8,
+                            child: Text(
+                              group.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: AppTypography.fontFamily,
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                height: 13.6 / 10,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-                      child: Text(
-                        group.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: AppTypography.fontFamily,
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          height: 1.15,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _fallbackBg(int index) {
-    final palettes = [
-      [const Color(0xFF1F6DA8), const Color(0xFF0D2D52)],
-      [const Color(0xFF2D86C9), const Color(0xFF3E4EB8)],
-      [const Color(0xFF5647C9), const Color(0xFF189CD8)],
-      [const Color(0xFF1995B8), const Color(0xFF1F4E8C)],
-    ];
-    final colors = palettes[index % palettes.length];
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
       ),
     );
   }
@@ -158,8 +182,13 @@ class StoriesSection extends StatelessWidget {
 class _StoryViewer extends StatefulWidget {
   final String topicTitle;
   final List<StoryItem> stories;
+  final String? fallbackAsset;
 
-  const _StoryViewer({required this.topicTitle, required this.stories});
+  const _StoryViewer({
+    required this.topicTitle,
+    required this.stories,
+    this.fallbackAsset,
+  });
 
   @override
   State<_StoryViewer> createState() => _StoryViewerState();
@@ -214,10 +243,12 @@ class _StoryViewerState extends State<_StoryViewer> {
   @override
   Widget build(BuildContext context) {
     final story = widget.stories[_index];
-    final fullText = (story.description != null && story.description!.trim().isNotEmpty)
-        ? story.description!.trim()
-        : story.title;
+    final fullText =
+        (story.description != null && story.description!.trim().isNotEmpty)
+            ? story.description!.trim()
+            : story.title;
     final hasLongText = fullText.length > 75 || fullText.contains('\n');
+    final imageUrl = story.mediaUrl ?? story.previewUrl;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -233,9 +264,9 @@ class _StoryViewerState extends State<_StoryViewer> {
                       aspectRatio: _videoController!.value.aspectRatio,
                       child: VideoPlayer(_videoController!),
                     )
-                  : (story.mediaUrl ?? story.previewUrl) != null
+                  : imageUrl != null && imageUrl.isNotEmpty
                       ? CachedNetworkImage(
-                          imageUrl: (story.mediaUrl ?? story.previewUrl)!,
+                          imageUrl: imageUrl,
                           fit: BoxFit.contain,
                           width: double.infinity,
                           height: double.infinity,
@@ -245,7 +276,17 @@ class _StoryViewerState extends State<_StoryViewer> {
                             size: 48,
                           ),
                         )
-                      : const Icon(Icons.auto_awesome, color: Colors.white54, size: 48),
+                      : widget.fallbackAsset != null
+                          ? Image.asset(
+                              widget.fallbackAsset!,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                            )
+                          : const Icon(
+                              Icons.auto_awesome,
+                              color: Colors.white54,
+                              size: 48,
+                            ),
             ),
             if (!_isExpanded)
               Row(

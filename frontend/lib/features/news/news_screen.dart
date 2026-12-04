@@ -208,7 +208,8 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: PrimaryGradientButton(
-                      label: 'Показать ещё',
+                      label: 'Показать еще',
+                      fontSize: 12,
                       loading: _isLoadingMore,
                       onTap: () => _fetchNews(reset: false),
                     ),
@@ -236,39 +237,33 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          height: 32,
+          height: 30,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             color: isSelected
-                ? Colors.white.withValues(alpha: 0.12)
+                ? Colors.white.withValues(alpha: 0.10)
                 : Colors.transparent,
             gradient: isSelected
-                ? RadialGradient(
-                    center: const Alignment(0, 1.35),
+                ? const RadialGradient(
+                    center: Alignment(0.0, 1.35),
                     radius: 1.4,
                     colors: [
-                      AppColors.accentCyan.withValues(alpha: 0.85),
-                      AppColors.accentCyan.withValues(alpha: 0.25),
-                      Colors.transparent,
+                      Color(0xFF18F0FF),
+                      Color(0x0018F0FF),
                     ],
-                    stops: const [0.0, 0.45, 0.9],
+                    stops: [0.0, 1.0],
                   )
                 : null,
             border: Border.all(
               color: isSelected
-                  ? Colors.white.withValues(alpha: 0.90)
+                  ? Colors.white.withValues(alpha: 0.85)
                   : Colors.white.withValues(alpha: 0.50),
               width: 1,
             ),
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTypography.tagLabel.copyWith(
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            ),
-          ),
+          child: Text(label, style: AppTypography.tagLabel),
         ),
       ),
     );
@@ -286,10 +281,10 @@ class _SourceBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 16,
-          height: 16,
+          width: 13.3,
+          height: 13.3,
           decoration: const BoxDecoration(
-            color: AppColors.badgeDark,
+            color: AppColors.sourceCircle,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -298,18 +293,21 @@ class _SourceBadge extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTypography.fontFamily,
               color: Colors.white,
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
+              fontSize: 6.7,
+              height: 9.3 / 6.7,
+              letterSpacing: 0.33,
+              fontWeight: FontWeight.w400,
             ),
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 4),
         Text(
           sourceName,
           style: const TextStyle(
             fontFamily: AppTypography.fontFamily,
             color: AppColors.textDark,
-            fontSize: 12,
+            fontSize: 11,
+            height: 18 / 11,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -326,7 +324,7 @@ class _InlineVideoBox extends StatefulWidget {
   const _InlineVideoBox({
     required this.videoUrl,
     this.coverUrl,
-    this.height = 180,
+    this.height = 156,
   });
 
   @override
@@ -441,13 +439,12 @@ class _NewsCard extends StatelessWidget {
     final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
 
     return Padding(
-      padding: EdgeInsets.only(bottom: isDesktop ? 0 : 10),
+      padding: EdgeInsets.only(bottom: isDesktop ? 0 : 8),
       child: InteractiveScale(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => _NewsDetailPage(item: item)),
         ),
         child: Container(
-          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: AppColors.surfaceIce,
             borderRadius: BorderRadius.circular(cardRadius),
@@ -456,37 +453,43 @@ class _NewsCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (hasVideo)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(mediaRadius),
-                  child: _InlineVideoBox(
-                    videoUrl: item.videoUrl!,
-                    coverUrl: item.coverUrl,
-                    height: isDesktop ? 190 : 156,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(mediaRadius),
+                    child: _InlineVideoBox(
+                      videoUrl: item.videoUrl!,
+                      coverUrl: item.coverUrl,
+                      height: isDesktop ? 200 : 156,
+                    ),
                   ),
                 )
               else if (hasCover)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(mediaRadius),
-                  child: CachedNetworkImage(
-                    imageUrl: item.coverUrl!,
-                    height: isDesktop ? 190 : 156,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => const SizedBox.shrink(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(mediaRadius),
+                    child: CachedNetworkImage(
+                      imageUrl: item.coverUrl!,
+                      height: isDesktop ? 200 : 156,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+                padding: const EdgeInsets.fromLTRB(23, 14, 23, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       item.title,
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.cardTitle(isDesktop),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 20),
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
@@ -495,10 +498,8 @@ class _NewsCard extends StatelessWidget {
                         _SourceBadge(sourceName: sourceDomain),
                         if (dateText.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
+                            height: 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                               border: Border.all(
@@ -514,12 +515,13 @@ class _NewsCard extends StatelessWidget {
                                   size: 12,
                                   color: AppColors.textDark,
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 6),
                                 Text(
                                   dateText,
                                   style: const TextStyle(
                                     fontFamily: AppTypography.fontFamily,
-                                    fontSize: 10,
+                                    fontSize: 8,
+                                    height: 12 / 8,
                                     color: AppColors.textDark,
                                     fontWeight: FontWeight.w400,
                                   ),
@@ -567,7 +569,7 @@ class _NewsDetailPage extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           ResponsiveContainer(
             padding: isDesktop ? null : EdgeInsets.zero,
             child: Column(
@@ -576,7 +578,7 @@ class _NewsDetailPage extends StatelessWidget {
                   width: double.infinity,
                   padding: EdgeInsets.fromLTRB(
                     isDesktop ? 40 : 22,
-                    isDesktop ? 32 : 20,
+                    16,
                     isDesktop ? 40 : 22,
                     24,
                   ),
@@ -597,10 +599,8 @@ class _NewsDetailPage extends StatelessWidget {
                           _SourceBadge(sourceName: sourceDomain),
                           if (dateText.isNotEmpty)
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
+                              height: 22,
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                                 border: Border.all(color: AppColors.timeBorder),
@@ -613,12 +613,13 @@ class _NewsDetailPage extends StatelessWidget {
                                     size: 12,
                                     color: AppColors.textDark,
                                   ),
-                                  const SizedBox(width: 4),
+                                  const SizedBox(width: 6),
                                   Text(
                                     dateText,
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,
-                                      fontSize: 10,
+                                      fontSize: 8,
+                                      height: 12 / 8,
                                       color: AppColors.textDark,
                                       fontWeight: FontWeight.w400,
                                     ),
@@ -627,72 +628,75 @@ class _NewsDetailPage extends StatelessWidget {
                               ),
                             ),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
+                            height: 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 9),
                             decoration: BoxDecoration(
                               color: AppColors.badgeDark,
                               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                             ),
+                            alignment: Alignment.center,
                             child: Text(
                               item.categoryLabel.toUpperCase(),
                               style: const TextStyle(
                                 fontFamily: AppTypography.fontFamily,
-                                color: AppColors.badgeCyanText,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                color: AppColors.accentCyan,
+                                fontSize: 8,
+                                height: 12 / 8,
+                                letterSpacing: 0.4,
+                                fontWeight: FontWeight.w400,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       Text(
                         item.title,
                         style: AppTypography.pageTitle(isDesktop).copyWith(
                           color: AppColors.textDark,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       if (hasVideo) ...[
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                           child: _InlineVideoBox(
                             videoUrl: item.videoUrl!,
                             coverUrl: item.coverUrl,
-                            height: isDesktop ? 360 : 220,
+                            height: isDesktop ? 360 : 205,
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 24),
                       ] else if (hasCover) ...[
                         ClipRRect(
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                           child: CachedNetworkImage(
                             imageUrl: item.coverUrl!,
+                            height: isDesktop ? 360 : 205,
                             width: double.infinity,
                             fit: BoxFit.cover,
                             errorWidget: (_, _, _) => const SizedBox.shrink(),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 24),
                       ],
                       if (item.content.isNotEmpty && item.content != item.title)
                         Text(item.content, style: AppTypography.body),
                       if (item.externalUrl.isNotEmpty) ...[
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 24),
                         GestureDetector(
                           onTap: () => launchUrl(
                             Uri.parse(item.externalUrl),
                             mode: LaunchMode.externalApplication,
                           ),
                           child: Text(
-                            'Источник: $sourceDomain ↗',
+                            sourceDomain,
                             style: const TextStyle(
                               fontFamily: AppTypography.fontFamily,
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              color: AppColors.textDark,
+                              fontSize: 11,
+                              height: 18 / 11,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                         ),
@@ -703,7 +707,7 @@ class _NewsDetailPage extends StatelessWidget {
                 if (sliderImages.isNotEmpty)
                   FigmaPhotoSlider(
                     imageUrls: sliderImages,
-                    height: isDesktop ? 380 : 260,
+                    height: isDesktop ? 380 : 326,
                   ),
               ],
             ),

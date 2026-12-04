@@ -107,15 +107,15 @@ class AppHeaderBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     YaLogoBadge(size: 40),
-                    SizedBox(width: 14),
+                    SizedBox(width: 28),
                     Text(
                       'Ноябрьск',
                       style: TextStyle(
                         fontFamily: AppTypography.fontFamily,
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        height: 20 / 16,
+                        fontSize: 14,
+                        height: 19.1 / 14,
                       ),
                     ),
                   ],
@@ -294,19 +294,18 @@ class _NavTabItem extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.bottomCenter,
                     child: Transform.translate(
-                      offset: const Offset(0, 14),
-                      child: Container(
-                        width: 73,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.accentCyan.withValues(alpha: 0.90),
-                              blurRadius: 16,
-                              spreadRadius: 2,
+                      offset: const Offset(0, 17),
+                      child: ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Container(
+                          width: 73,
+                          height: 34,
+                          decoration: const BoxDecoration(
+                            color: AppColors.accentCyan,
+                            borderRadius: BorderRadius.all(
+                              Radius.elliptical(73, 34),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -374,13 +373,13 @@ class AppDrawer extends StatelessWidget {
                     child: Row(
                       children: [
                         const YaLogoBadge(size: 40),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 28),
                         const Text(
                           'Ноябрьск',
                           style: TextStyle(
                             fontFamily: AppTypography.fontFamily,
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -540,11 +539,11 @@ class AppDrawer extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             color: selected
                 ? Colors.white.withValues(alpha: 0.10)
-                : Colors.white.withValues(alpha: 0.02),
+                : Colors.white.withValues(alpha: 0.01),
             border: Border.all(
               color: selected
-                  ? Colors.white.withValues(alpha: 0.72)
-                  : Colors.white.withValues(alpha: 0.28),
+                  ? Colors.white.withValues(alpha: 0.65)
+                  : Colors.white.withValues(alpha: 0.24),
               width: 1,
             ),
           ),
@@ -552,39 +551,30 @@ class AppDrawer extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (selected)
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: const Alignment(0.0, 1.35),
-                        radius: 1.55,
-                        colors: [
-                          AppColors.accentCyan.withValues(alpha: 0.80),
-                          AppColors.accentCyan.withValues(alpha: 0.30),
-                          Colors.transparent,
-                        ],
-                        stops: const [0.0, 0.38, 0.85],
+                Positioned(
+                  left: 36,
+                  right: 36,
+                  bottom: -11,
+                  height: 22,
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 18.1, sigmaY: 18.1),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.accentCyan,
+                        borderRadius: BorderRadius.all(
+                          Radius.elliptical(305, 22),
+                        ),
                       ),
                     ),
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontFamily: AppTypography.fontFamily,
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
-                        height: 22 / 15,
-                      ),
-                    ),
-                    if (!selected)
-                      const FigmaPillArrow(width: 28, height: 20),
+                    Text(title, style: AppTypography.menuLink),
+                    if (!selected) const FigmaMenuArrowBox(bordered: true),
                   ],
                 ),
               ),
@@ -607,7 +597,7 @@ class AppDrawer extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(child: Text(title, style: AppTypography.menuLink)),
-            const FigmaPillArrow(width: 26, height: 18),
+            const FigmaMenuArrowBox(bordered: false),
           ],
         ),
       ),
