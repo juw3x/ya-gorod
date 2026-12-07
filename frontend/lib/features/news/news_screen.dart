@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -236,33 +237,49 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: 32,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             color: isSelected
-                ? Colors.white.withValues(alpha: 0.10)
-                : Colors.transparent,
-            gradient: isSelected
-                ? const RadialGradient(
-                    center: Alignment(0.0, 1.35),
-                    radius: 1.4,
-                    colors: [
-                      Color(0xFF18F0FF),
-                      Color(0x0018F0FF),
-                    ],
-                    stops: [0.0, 1.0],
-                  )
-                : null,
+                ? AppColors.mobileNavActive
+                : Colors.white.withValues(alpha: 0.04),
             border: Border.all(
               color: isSelected
-                  ? Colors.white.withValues(alpha: 0.85)
-                  : Colors.white.withValues(alpha: 0.50),
+                  ? Colors.white.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.35),
               width: 1,
             ),
           ),
-          alignment: Alignment.center,
-          child: Text(label, style: AppTypography.tagLabel),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                bottom: -18,
+                child: AnimatedOpacity(
+                  opacity: isSelected ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      width: 72,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentCyan.withValues(alpha: 0.65),
+                        borderRadius: const BorderRadius.all(
+                          Radius.elliptical(72, 26),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(label, style: AppTypography.tagLabel),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -604,7 +621,9 @@ class NewsDetailScreen extends StatelessWidget {
     final sourceDomain = AppFormatters.extractSourceDomain(item.externalUrl);
     final showSource = _shouldShowSource(item.externalUrl, sourceDomain);
     final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
-    final sliderImages = item.galleryUrls;
+    final sliderImages = item.galleryUrls.isNotEmpty
+        ? item.galleryUrls
+        : [if (hasCover) item.coverUrl!];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -642,42 +661,50 @@ class NewsDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
                         children: [
-                          if (showSource) _SourceBadge(sourceName: sourceDomain),
-                          if (dateText.isNotEmpty)
-                            Container(
-                              height: 22,
-                              padding: const EdgeInsets.symmetric(horizontal: 5),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                border: Border.all(color: AppColors.timeBorder),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const AppSvgIcon(
-                                    AppIcons.clock,
-                                    size: 12,
-                                    color: AppColors.textDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    dateText,
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.fontFamily,
-                                      fontSize: 8,
-                                      height: 12 / 8,
+                          if (showSource) ...[
+                            _SourceBadge(sourceName: sourceDomain),
+                            const SizedBox(width: 8),
+                          ],
+                          if (dateText.isNotEmpty) ...[
+                            Flexible(
+                              child: Container(
+                                height: 22,
+                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                  border: Border.all(color: AppColors.timeBorder),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppSvgIcon(
+                                      AppIcons.clock,
+                                      size: 12,
                                       color: AppColors.textDark,
-                                      fontWeight: FontWeight.w400,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        dateText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          fontSize: 8,
+                                          height: 12 / 8,
+                                          color: AppColors.textDark,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                          ],
                           Container(
                             height: 22,
                             padding: const EdgeInsets.symmetric(horizontal: 9),
