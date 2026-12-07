@@ -276,89 +276,98 @@ class _StoryViewerState extends State<_StoryViewer> {
     final hasLongText = fullText.length > 75 || fullText.contains('\n');
     final imageUrl = story.mediaUrl ?? story.previewUrl;
 
+    final hasPhotoOrVideo = (story.isVideo &&
+            _videoController != null &&
+            _videoController!.value.isInitialized) ||
+        (imageUrl != null && imageUrl.isNotEmpty);
+
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Center(
-              child: story.isVideo &&
-                      _videoController != null &&
-                      _videoController!.value.isInitialized
-                  ? AspectRatio(
-                      aspectRatio: _videoController!.value.aspectRatio,
-                      child: VideoPlayer(_videoController!),
-                    )
-                  : imageUrl != null && imageUrl.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: imageUrl,
-                          fit: BoxFit.contain,
-                          width: double.infinity,
-                          height: double.infinity,
-                          errorWidget: (_, _, _) => const Icon(
-                            Icons.broken_image,
-                            color: Colors.white54,
-                            size: 48,
+      backgroundColor: hasPhotoOrVideo ? Colors.black : AppColors.bgDark,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!hasPhotoOrVideo)
+            AuroraBackground(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceIce.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
+                        width: 1,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
                           ),
-                        )
-                      : AuroraBackground(
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 28),
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(24),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceIce.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.28),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.badgeDark,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        widget.topicTitle.toUpperCase(),
-                                        style: const TextStyle(
-                                          fontFamily: AppTypography.fontFamily,
-                                          color: AppColors.accentCyan,
-                                          fontSize: 10,
-                                          letterSpacing: 0.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      story.title,
-                                      style: const TextStyle(
-                                        fontFamily: AppTypography.fontFamily,
-                                        color: Colors.white,
-                                        fontSize: 22,
-                                        height: 1.28,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                          decoration: BoxDecoration(
+                            color: AppColors.badgeDark,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            widget.topicTitle.toUpperCase(),
+                            style: const TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              color: AppColors.accentCyan,
+                              fontSize: 10,
+                              letterSpacing: 0.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        Text(
+                          story.title,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            color: Colors.white,
+                            fontSize: 22,
+                            height: 1.28,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
+          SafeArea(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (hasPhotoOrVideo)
+                  Center(
+                    child: story.isVideo &&
+                            _videoController != null &&
+                            _videoController!.value.isInitialized
+                        ? AspectRatio(
+                            aspectRatio: _videoController!.value.aspectRatio,
+                            child: VideoPlayer(_videoController!),
+                          )
+                        : CachedNetworkImage(
+                            imageUrl: imageUrl!,
+                            fit: BoxFit.contain,
+                            width: double.infinity,
+                            height: double.infinity,
+                            errorWidget: (_, _, _) => const Icon(
+                              Icons.broken_image,
+                              color: Colors.white54,
+                              size: 48,
+                            ),
+                          ),
+                  ),
             if (!_isExpanded)
               Row(
                 children: [
@@ -521,8 +530,10 @@ class _StoryViewerState extends State<_StoryViewer> {
                 ),
               ),
             ),
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
