@@ -525,7 +525,9 @@ class _EventCard extends StatelessWidget {
                                   color: AppColors.ticketBlue,
                                   alignment: Alignment.center,
                                   child: Text(
-                                    priceText,
+                                    priceText.startsWith('от ')
+                                        ? priceText
+                                        : priceText.toUpperCase(),
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,
                                       color: AppColors.textDark,
