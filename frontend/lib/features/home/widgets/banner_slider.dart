@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/home_models.dart';
 
 class BannerSlider extends StatefulWidget {
@@ -12,28 +14,43 @@ class BannerSlider extends StatefulWidget {
 }
 
 class _BannerSliderState extends State<BannerSlider> {
-  final PageController _controller = PageController();
+  late final PageController _controller;
   Timer? _timer;
   int _current = 0;
+
+  static const _fallbackGradients = [
+    [Color(0xFF1A254B), Color(0xFF283C74)],
+    [Color(0xFF009E84), Color(0xFF00B294)],
+    [Color(0xFF24346B), Color(0xFF3E5BA9)],
+  ];
 
   @override
   void initState() {
     super.initState();
+    _controller = PageController(viewportFraction: 0.90);
     _startTimer();
   }
 
   void _startTimer() {
     _timer?.cancel();
     if (widget.banners.length <= 1) return;
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || !_controller.hasClients) return;
       final next = (_current + 1) % widget.banners.length;
-      _controller.animateToPage(next, duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
     });
   }
 
   void _goToPage(int index) {
-    _controller.animateToPage(index, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+    _controller.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
     _startTimer();
   }
 
@@ -47,94 +64,194 @@ class _BannerSliderState extends State<BannerSlider> {
   @override
   Widget build(BuildContext context) {
     if (widget.banners.isEmpty) return const SizedBox.shrink();
+    final isDesktop = AppBreakpoints.isDesktop(context);
+    final total = widget.banners.length;
+
     return Column(
       children: [
         SizedBox(
-          height: 156,
+          height: isDesktop ? 280 : 192,
           child: PageView.builder(
             controller: _controller,
-            itemCount: widget.banners.length,
+            padEnds: false,
+            itemCount: total,
             onPageChanged: (i) {
               setState(() => _current = i);
               _startTimer();
             },
             itemBuilder: (context, index) {
               final banner = widget.banners[index];
-              return GestureDetector(
-                onTap: banner.targetUrl == null
-                    ? null
-                    : () => launchUrl(Uri.parse(banner.targetUrl!), mode: LaunchMode.externalApplication),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF2B3A67), Color(0xFF496A81)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (banner.imageUrl != null)
-                        Image.network(
-                          banner.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                        ),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
+              final colors =
+                  _fallbackGradients[index % _fallbackGradients.length];
+              final isFirst = index == 0;
+              final isLast = index == total - 1;
+              final side = AppSpacing.side(context);
+
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: isFirst ? side : 4,
+                  right: isLast ? side : 4,
+                ),
+                child: InteractiveScale(
+                  onTap: (banner.targetUrl == null ||
+                          banner.targetUrl!.trim().isEmpty)
+                      ? null
+                      : () => launchUrl(
+                            Uri.parse(banner.targetUrl!),
+                            mode: LaunchMode.externalApplication,
                           ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: colors,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(banner.title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 4),
-                            Text(banner.subtitle, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                          ],
-                        ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (banner.imageUrl != null &&
+                              banner.imageUrl!.isNotEmpty)
+                            CachedNetworkImage(
+                              imageUrl: banner.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, _, _) => const SizedBox.shrink(),
+                            ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [
+                                  const Color(0xFF0E1635).withValues(alpha: 0.86),
+                                  const Color(0xFF0E1635).withValues(alpha: 0.45),
+                                  Colors.transparent,
+                                ],
+                                stops: const [0.0, 0.58, 1.0],
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              isDesktop ? 40 : 24,
+                              16,
+                              isDesktop ? 40 : 24,
+                              20,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF090827)
+                                        .withValues(alpha: 0.80),
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusSm,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'АФИША',
+                                    style: TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      color: AppColors.accentCyan,
+                                      fontSize: 8,
+                                      height: 11 / 8,
+                                      letterSpacing: 0.4,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: isDesktop ? 460 : 248,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        banner.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          color: Colors.white,
+                                          fontSize: isDesktop ? 28 : 18,
+                                          height: 1.22,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      if (banner.subtitle.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          banner.subtitle,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily:
+                                                AppTypography.fontFamily,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.92),
+                                            fontSize: isDesktop ? 16 : 14,
+                                            height: 22 / 14,
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               );
             },
           ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(widget.banners.length, (index) {
-            final active = index == _current;
-            return GestureDetector(
-              onTap: () => _goToPage(index),
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: active ? 20 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: active ? const Color(0xFF2B3A67) : Colors.grey.shade400,
-                    borderRadius: BorderRadius.circular(4),
+        if (total > 1) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(total, (index) {
+              final active = index == _current;
+              return GestureDetector(
+                onTap: () => _goToPage(index),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2.5,
+                    vertical: 4,
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    width: active ? 18 : 12,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? Colors.white
+                          : const Color(0xFFACACAC).withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                   ),
                 ),
-              ),
-            );
-          }),
-        ),
+              );
+            }),
+          ),
+        ],
       ],
     );
   }

@@ -272,7 +272,12 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
 
 class _SourceBadge extends StatelessWidget {
   final String sourceName;
-  const _SourceBadge({required this.sourceName});
+  final Color textColor;
+
+  const _SourceBadge({
+    required this.sourceName,
+    this.textColor = AppColors.textDark,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -281,8 +286,8 @@ class _SourceBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 13.3,
-          height: 13.3,
+          width: 16,
+          height: 16,
           decoration: const BoxDecoration(
             color: AppColors.sourceCircle,
             shape: BoxShape.circle,
@@ -293,8 +298,8 @@ class _SourceBadge extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTypography.fontFamily,
               color: Colors.white,
-              fontSize: 6.7,
-              height: 9.3 / 6.7,
+              fontSize: 8,
+              height: 11 / 8,
               letterSpacing: 0.33,
               fontWeight: FontWeight.w400,
             ),
@@ -303,9 +308,9 @@ class _SourceBadge extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           sourceName,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTypography.fontFamily,
-            color: AppColors.textDark,
+            color: textColor,
             fontSize: 11,
             height: 18 / 11,
             fontWeight: FontWeight.w400,
@@ -446,8 +451,20 @@ class _NewsCard extends StatelessWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceIce,
+            color: AppColors.surfaceIce.withValues(alpha: 0.20),
             borderRadius: BorderRadius.circular(cardRadius),
+            border: Border(
+              top: const BorderSide(color: Colors.white, width: 1),
+              left: const BorderSide(color: Colors.white, width: 1),
+              right: BorderSide(
+                color: Colors.white.withValues(alpha: 0.25),
+                width: 1,
+              ),
+              bottom: BorderSide(
+                color: Colors.white.withValues(alpha: 0.25),
+                width: 1,
+              ),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,7 +504,10 @@ class _NewsCard extends StatelessWidget {
                       item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle(isDesktop),
+                      style: AppTypography.cardTitle(
+                        isDesktop,
+                        color: Colors.white,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Wrap(
@@ -495,7 +515,10 @@ class _NewsCard extends StatelessWidget {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _SourceBadge(sourceName: sourceDomain),
+                        _SourceBadge(
+                          sourceName: sourceDomain,
+                          textColor: Colors.white,
+                        ),
                         if (dateText.isNotEmpty)
                           Container(
                             height: 22,
@@ -513,7 +536,7 @@ class _NewsCard extends StatelessWidget {
                                 const AppSvgIcon(
                                   AppIcons.clock,
                                   size: 12,
-                                  color: AppColors.textDark,
+                                  color: Colors.white,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -522,7 +545,8 @@ class _NewsCard extends StatelessWidget {
                                     fontFamily: AppTypography.fontFamily,
                                     fontSize: 8,
                                     height: 12 / 8,
-                                    color: AppColors.textDark,
+                                    letterSpacing: 0.4,
+                                    color: Colors.white,
                                     fontWeight: FontWeight.w400,
                                   ),
                                 ),
@@ -545,6 +569,34 @@ class _NewsCard extends StatelessWidget {
 class _NewsDetailPage extends StatelessWidget {
   final NewsItem item;
   const _NewsDetailPage({required this.item});
+
+  List<Widget> _buildArticleParagraphs(String raw) {
+    final parts = raw
+        .split(RegExp(r'\n\s*\n'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return const [];
+    if (parts.length == 1) {
+      return [Text(parts.first, style: AppTypography.body)];
+    }
+    return [
+      Text(
+        parts.first,
+        style: const TextStyle(
+          fontFamily: AppTypography.fontFamily,
+          color: AppColors.textDark,
+          fontSize: 16,
+          height: 24 / 16,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      for (final p in parts.skip(1)) ...[
+        const SizedBox(height: 16),
+        Text(p, style: AppTypography.body),
+      ],
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -681,7 +733,7 @@ class _NewsDetailPage extends StatelessWidget {
                         const SizedBox(height: 24),
                       ],
                       if (item.content.isNotEmpty && item.content != item.title)
-                        Text(item.content, style: AppTypography.body),
+                        ..._buildArticleParagraphs(item.content),
                       if (item.externalUrl.isNotEmpty) ...[
                         const SizedBox(height: 24),
                         GestureDetector(
