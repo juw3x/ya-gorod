@@ -318,7 +318,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     var adIndex = 0;
     for (final entryGroup in grouped.entries) {
       contentWidgets.add(
-        ResponsiveContainer(child: _buildDateBadge(entryGroup.key)),
+        ResponsiveContainer(
+          child: _buildDateBadge(entryGroup.key, isDesktop: isDesktop),
+        ),
       );
 
       if (isDesktop) {
@@ -327,10 +329,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ResponsiveContainer(
             child: LayoutBuilder(
               builder: (ctx, constraints) {
-                final itemWidth = (constraints.maxWidth - 16) / 2;
+                final itemWidth = (constraints.maxWidth - 20) / 2;
                 return Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
+                  spacing: 20,
+                  runSpacing: 20,
                   children: items
                       .map(
                         (e) => SizedBox(
@@ -360,7 +362,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
         }
       }
-      contentWidgets.add(const SizedBox(height: 8));
+      contentWidgets.add(SizedBox(height: isDesktop ? 24 : 8));
     }
 
     if (_visibleCount < _allEntries.length) {
@@ -397,20 +399,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildDateBadge(DateTime date) {
+  Widget _buildDateBadge(DateTime date, {required bool isDesktop}) {
     final day = DateFormat('d', 'ru').format(date);
     final month = DateFormat('MMMM', 'ru').format(date).toUpperCase();
     final weekday = DateFormat('EE', 'ru').format(date).toUpperCase();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      padding: EdgeInsets.only(top: isDesktop ? 12 : 8, bottom: isDesktop ? 16 : 10),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          height: isDesktop ? 48 : 36,
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 14 : 8,
+            vertical: 4,
+          ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            borderRadius: BorderRadius.circular(
+              isDesktop ? 12 : AppSpacing.radiusSm,
+            ),
             border: Border.all(color: Colors.white, width: 1),
           ),
           child: Row(
@@ -418,39 +425,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               Text(
                 day,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.fontFamily,
                   color: Colors.white,
-                  fontSize: 24,
+                  fontSize: isDesktop ? 30 : 24,
                   fontWeight: FontWeight.w700,
                   height: 1.0,
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: isDesktop ? 12 : 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     month,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTypography.fontFamily,
                       color: Colors.white,
-                      fontSize: 8,
+                      fontSize: isDesktop ? 11 : 8,
                       letterSpacing: 0.4,
                       fontWeight: FontWeight.w700,
-                      height: 11 / 8,
+                      height: isDesktop ? 1.2 : 11 / 8,
                     ),
                   ),
                   Text(
                     weekday,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTypography.fontFamily,
                       color: Colors.white,
-                      fontSize: 8,
+                      fontSize: isDesktop ? 11 : 8,
                       letterSpacing: 0.4,
                       fontWeight: FontWeight.w400,
-                      height: 11 / 8,
+                      height: isDesktop ? 1.2 : 11 / 8,
                     ),
                   ),
                 ],
@@ -546,14 +553,14 @@ class _EventCard extends StatelessWidget {
                         ],
                       ),
                       SizedBox(
-                        height: 20,
+                        height: isDesktop ? 26 : 20,
                         child: Row(
                           children: [
                             Flexible(
                               child: Container(
-                                height: 20,
+                                height: isDesktop ? 26 : 20,
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: isDesktop ? 8 : 6,
+                                  horizontal: isDesktop ? 10 : 6,
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppColors.badgeDark,
@@ -564,25 +571,25 @@ class _EventCard extends StatelessWidget {
                                   categoryLabel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
                                     color: AppColors.accentCyan,
-                                    fontSize: 8,
-                                    height: 12 / 8,
+                                    fontSize: isDesktop ? 10 : 8,
+                                    height: 1.2,
                                     letterSpacing: 0.4,
                                     fontWeight: FontWeight.w400,
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 4),
+                            SizedBox(width: isDesktop ? 8 : 4),
                             if (priceText != null)
                               ClipPath(
                                 clipper: const TicketClipper.small(),
                                 child: Container(
-                                  height: 20,
+                                  height: isDesktop ? 26 : 20,
                                   padding: EdgeInsets.symmetric(
-                                    horizontal: isDesktop ? 10 : 8,
+                                    horizontal: isDesktop ? 12 : 8,
                                   ),
                                   color: AppColors.ticketBlue,
                                   alignment: Alignment.center,
@@ -591,11 +598,11 @@ class _EventCard extends StatelessWidget {
                                         ? priceText
                                         : priceText.toUpperCase(),
                                     maxLines: 1,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTypography.fontFamily,
                                       color: AppColors.textDark,
-                                      fontSize: 8,
-                                      height: 12 / 8,
+                                      fontSize: isDesktop ? 10 : 8,
+                                      height: 1.2,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -603,10 +610,12 @@ class _EventCard extends StatelessWidget {
                               ),
                             const Spacer(),
                             if (timeText != null && timeText.isNotEmpty) ...[
-                              const SizedBox(width: 4),
+                              SizedBox(width: isDesktop ? 8 : 4),
                               Container(
-                                height: 20,
-                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                height: isDesktop ? 26 : 20,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isDesktop ? 8 : 5,
+                                ),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                                   border: Border.all(
@@ -617,31 +626,33 @@ class _EventCard extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const AppSvgIcon(
+                                    AppSvgIcon(
                                       AppIcons.clock,
-                                      size: 11,
+                                      size: isDesktop ? 13 : 11,
                                       color: AppColors.textDark,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       timeText,
                                       maxLines: 1,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: AppTypography.fontFamily,
                                         color: AppColors.textDark,
-                                        fontSize: 10,
-                                        height: 14 / 10,
+                                        fontSize: isDesktop ? 12 : 10,
+                                        height: 1.2,
                                         fontWeight: FontWeight.w400,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              SizedBox(width: isDesktop ? 8 : 4),
                             ],
                             Container(
-                              height: 20,
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              height: isDesktop ? 26 : 20,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isDesktop ? 6 : 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.ageBadgeBg,
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -649,11 +660,11 @@ class _EventCard extends StatelessWidget {
                               alignment: Alignment.center,
                               child: Text(
                                 ageLabel,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTypography.fontFamily,
                                   color: AppColors.textDark,
-                                  fontSize: 10,
-                                  height: 14 / 10,
+                                  fontSize: isDesktop ? 12 : 10,
+                                  height: 1.2,
                                   fontWeight: FontWeight.w400,
                                 ),
                               ),
