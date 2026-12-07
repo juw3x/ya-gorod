@@ -29,54 +29,56 @@ class StoriesSection extends StatelessWidget {
     'Инфраструктура',
   ];
 
+  static const _topicKeywords = <int, List<String>>{
+    0: ['глава', 'мэр', 'романов', 'администрац', 'губернатор', 'власт'],
+    1: ['выходн', 'афиш', 'праздн', 'прогулк', 'фестивал', 'концерт', 'кино', 'ярмарк', 'отдых'],
+    2: ['культур', 'театр', 'музей', 'выставк', 'библиотек', 'музык', 'искусств', 'спектакл', 'поэз', 'дши', 'цкис'],
+    3: ['спорт', 'матч', 'турнир', 'лыж', 'хокке', 'футбол', 'соревнован', 'бег', 'трениров', 'фитнес'],
+    4: ['сем', 'дет', 'школ', 'мастер-класс', 'родител', 'малыш', 'ребен', 'ребён'],
+    5: ['инфраструктур', 'дорог', 'благоустройств', 'жкх', 'транспорт', 'стройк', 'парк', 'ремонт', 'автобус'],
+  };
+
+  int _classifyStoryTopic(StoryItem story) {
+    final titleLower = story.title.trim().toLowerCase();
+    for (var i = 0; i < _defaultTopics.length; i++) {
+      if (titleLower == _defaultTopics[i].toLowerCase()) {
+        return i;
+      }
+    }
+    final text = '$titleLower ${(story.description ?? '').toLowerCase()}';
+    for (final entry in _topicKeywords.entries) {
+      for (final kw in entry.value) {
+        if (text.contains(kw)) return entry.key;
+      }
+    }
+    return 1; // Default to «Выходные» so no live story is lost
+  }
+
   List<_TopicGroup> _buildGroups(List<StoryItem> list) {
-    final byNormalizedTitle = <String, List<StoryItem>>{};
-    final extraOrder = <String>[];
+    final buckets = List.generate(_defaultTopics.length, (_) => <StoryItem>[]);
 
     for (final s in list) {
-      final rawTitle = s.title.trim().isEmpty ? 'События' : s.title.trim();
-      final key = rawTitle.toLowerCase();
-      if (!byNormalizedTitle.containsKey(key)) {
-        extraOrder.add(key);
-      }
-      byNormalizedTitle.putIfAbsent(key, () => []).add(s);
+      final bucketIndex = _classifyStoryTopic(s);
+      buckets[bucketIndex].add(s);
     }
 
-    final result = <_TopicGroup>[];
-    final usedKeys = <String>{};
-
-    // Always render the 6 core Figma story cards in exact order,
-    // attaching live API stories whenever their title matches.
-    for (var i = 0; i < _defaultTopics.length; i++) {
+    return List.generate(_defaultTopics.length, (i) {
       final topic = _defaultTopics[i];
-      final key = topic.toLowerCase();
-      final matched = byNormalizedTitle[key];
-      usedKeys.add(key);
-      result.add(
-        _TopicGroup(
-          title: topic,
-          items: (matched != null && matched.isNotEmpty)
-              ? matched
-              : [
-                  StoryItem(
-                    id: 'topic_$i',
-                    title: topic,
-                    description: 'Подборка «$topic» в Ноябрьске',
-                  ),
-                ],
-          fallbackAsset: AppIcons.storyFallbacks[i],
-        ),
+      final matched = buckets[i];
+      return _TopicGroup(
+        title: topic,
+        items: matched.isNotEmpty
+            ? matched
+            : [
+                StoryItem(
+                  id: 'topic_$i',
+                  title: topic,
+                  description: 'Подборка «$topic» в Ноябрьске',
+                ),
+              ],
+        fallbackAsset: AppIcons.storyFallbacks[i],
       );
-    }
-
-    // Append any additional custom topics returned by the API.
-    for (final key in extraOrder) {
-      if (usedKeys.contains(key)) continue;
-      final items = byNormalizedTitle[key]!;
-      result.add(_TopicGroup(title: items.first.title.trim(), items: items));
-    }
-
-    return result;
+    });
   }
 
   @override

@@ -219,10 +219,13 @@ class AppFormatters {
   static String formatNewsDateLabel(String raw) {
     final s = raw.trim();
     if (s.isEmpty) return '';
-    final iso = DateTime.tryParse(s);
+    final normalizedIso = s.contains(' ') && !s.contains('T')
+        ? s.replaceFirst(' ', 'T')
+        : s;
+    final iso = DateTime.tryParse(normalizedIso);
     if (iso != null) return formatDateWithMonthUpper(iso);
     final dotMatch = RegExp(
-      r'^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?:[,\s]+(\d{1,2}:\d{2}))?$',
+      r'^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?:[,\s]+(\d{1,2}:\d{2}))?$',
     ).firstMatch(s);
     if (dotMatch != null) {
       final day = int.parse(dotMatch.group(1)!);
@@ -755,49 +758,63 @@ class _AuroraPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = progress * 2 * math.pi;
-    final minDim = math.min(size.width, 900.0);
+    final driftX = 10.0 * math.sin(t);
+    final driftY = 6.0 * math.cos(t);
 
-    _drawOrb(
-      canvas,
-      center: Offset(
-        size.width * (0.56 + 0.05 * math.sin(t)),
-        size.height * (0.04 + 0.015 * math.cos(t)),
-      ),
-      rx: minDim * 0.52,
-      ry: 190,
-      colors: [
-        const Color(0xFF4BE8D8).withValues(alpha: 0.42),
-        const Color(0xFF56B8FF).withValues(alpha: 0.22),
-        Colors.transparent,
-      ],
+    // Primary Figma diagonal teal-cyan aurora ribbon (36.88° tilt at top-center)
+    canvas.save();
+    canvas.translate(size.width * 0.44 + driftX, 82 + driftY);
+    canvas.rotate(36.88 * math.pi / 180);
+
+    final mainRibbonRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: math.max(size.width * 1.15, 460),
+      height: 230,
     );
+    final mainRibbonPaint = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42)
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          const Color(0xFF6BC6FF).withValues(alpha: 0.0),
+          const Color(0xFF4BEAD2).withValues(alpha: 0.72),
+          const Color(0xFF72E5D2).withValues(alpha: 0.62),
+          const Color(0xFF327AB9).withValues(alpha: 0.42),
+          const Color(0xFF6305D6).withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.28, 0.50, 0.76, 1.0],
+      ).createShader(mainRibbonRect);
+    canvas.drawOval(mainRibbonRect, mainRibbonPaint);
 
+    // Bright inner cyan core matching Figma mesh center (p11 / p21)
+    final coreRect = Rect.fromCenter(
+      center: const Offset(16, -18),
+      width: math.max(size.width * 0.72, 300),
+      height: 115,
+    );
+    final corePaint = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 32)
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF4BEAD2).withValues(alpha: 0.68),
+          const Color(0xFF6BC6FF).withValues(alpha: 0.36),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(coreRect);
+    canvas.drawOval(coreRect, corePaint);
+    canvas.restore();
+
+    // Soft violet-indigo undertone on the lower-left edge of the aurora (p03 / p23)
     _drawOrb(
       canvas,
-      center: Offset(
-        size.width * (0.30 + 0.06 * math.cos(t * 0.85 + 1.1)),
-        size.height * (0.16 + 0.02 * math.sin(t)),
-      ),
-      rx: minDim * 0.50,
-      ry: 200,
+      center: Offset(size.width * 0.22 - driftX * 0.5, 220 + driftY),
+      rx: math.min(size.width * 0.52, 260),
+      ry: 150,
       colors: [
-        const Color(0xFF5A24D6).withValues(alpha: 0.24),
+        const Color(0xFF6305D6).withValues(alpha: 0.24),
         const Color(0xFF2B52A8).withValues(alpha: 0.14),
-        Colors.transparent,
-      ],
-    );
-
-    _drawOrb(
-      canvas,
-      center: Offset(
-        size.width * (0.76 + 0.05 * math.sin(t + 2.4)),
-        size.height * (0.82 + 0.02 * math.cos(t)),
-      ),
-      rx: minDim * 0.52,
-      ry: 210,
-      colors: [
-        const Color(0xFF5A24D6).withValues(alpha: 0.14),
-        const Color(0xFF18F0FF).withValues(alpha: 0.08),
         Colors.transparent,
       ],
     );

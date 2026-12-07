@@ -139,11 +139,10 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                Row(
                   children: [
                     _buildFilterTag(NewsCategory.official, 'ОФИЦИАЛЬНЫЕ'),
+                    const SizedBox(width: 8),
                     _buildFilterTag(NewsCategory.city, 'ГОРОДСКИЕ'),
                   ],
                 ),
@@ -428,6 +427,13 @@ class _InlineVideoBoxState extends State<_InlineVideoBox> {
   }
 }
 
+bool _shouldShowSource(String externalUrl, String sourceDomain) {
+  if (externalUrl.trim().isEmpty) return false;
+  final lower = sourceDomain.toLowerCase();
+  if (lower.contains('t.me') || lower.contains('telegram')) return false;
+  return true;
+}
+
 class _NewsCard extends StatelessWidget {
   final NewsItem item;
   final bool isDesktop;
@@ -441,6 +447,7 @@ class _NewsCard extends StatelessWidget {
     final cardRadius = isDesktop ? AppSpacing.radiusLg : AppSpacing.radiusMd;
     final mediaRadius = isDesktop ? AppSpacing.radiusMd : AppSpacing.radiusSm;
     final sourceDomain = AppFormatters.extractSourceDomain(item.externalUrl);
+    final showSource = _shouldShowSource(item.externalUrl, sourceDomain);
     final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
 
     return Padding(
@@ -515,10 +522,11 @@ class _NewsCard extends StatelessWidget {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _SourceBadge(
-                          sourceName: sourceDomain,
-                          textColor: Colors.white,
-                        ),
+                        if (showSource)
+                          _SourceBadge(
+                            sourceName: sourceDomain,
+                            textColor: Colors.white,
+                          ),
                         if (dateText.isNotEmpty)
                           Container(
                             height: 22,
@@ -604,6 +612,7 @@ class _NewsDetailPage extends StatelessWidget {
     final hasVideo = item.videoUrl != null && item.videoUrl!.isNotEmpty;
     final hasCover = item.coverUrl != null && item.coverUrl!.isNotEmpty;
     final sourceDomain = AppFormatters.extractSourceDomain(item.externalUrl);
+    final showSource = _shouldShowSource(item.externalUrl, sourceDomain);
     final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
     final sliderImages = item.galleryUrls;
 
@@ -648,7 +657,7 @@ class _NewsDetailPage extends StatelessWidget {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          _SourceBadge(sourceName: sourceDomain),
+                          if (showSource) _SourceBadge(sourceName: sourceDomain),
                           if (dateText.isNotEmpty)
                             Container(
                               height: 22,
@@ -734,7 +743,7 @@ class _NewsDetailPage extends StatelessWidget {
                       ],
                       if (item.content.isNotEmpty && item.content != item.title)
                         ..._buildArticleParagraphs(item.content),
-                      if (item.externalUrl.isNotEmpty) ...[
+                      if (showSource) ...[
                         const SizedBox(height: 24),
                         GestureDetector(
                           onTap: () => launchUrl(

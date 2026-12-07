@@ -114,8 +114,8 @@ class EventModel {
       priceLabel: json['price_label']?.toString(),
       scheduleType: scheduleType,
       sessions: rawSessions
-          .where((e) => e is Map)
-          .map((e) => EventSession.fromJson(Map<String, dynamic>.from(e as Map)))
+          .whereType<Map>()
+          .map((e) => EventSession.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
       periodStart: json['period_start'] != null
           ? DateTime.tryParse(json['period_start'])
@@ -126,19 +126,46 @@ class EventModel {
     );
   }
 
-  /// Возвращает цену только если есть конкретная сумма или вход бесплатный.
-  /// Никогда не возвращает «Платно» / «Платный вход».
+  /// Всегда возвращает читаемую категорию для бейджа на карточке и экране события.
+  String get displayCategory {
+    final c = category.trim();
+    if (c.isNotEmpty && c.toLowerCase() != 'другое') {
+      return c.toUpperCase();
+    }
+    final t = '$title $description'.toLowerCase();
+    if (t.contains('спектакл') || t.contains('театр')) return 'СПЕКТАКЛЬ';
+    if (t.contains('концерт') || t.contains('музык') || t.contains('композиц')) {
+      return 'КОНЦЕРТ';
+    }
+    if (t.contains('кино') || t.contains('фильм') || t.contains('мультфильм')) {
+      return 'КИНО';
+    }
+    if (t.contains('выставк') || t.contains('музей')) return 'ВЫСТАВКА';
+    if (t.contains('мастер-класс') || t.contains('мастер класс')) {
+      return 'МАСТЕР-КЛАСС';
+    }
+    if (t.contains('фестивал')) return 'ФЕСТИВАЛЬ';
+    if (t.contains('спорт') || t.contains('турнир') || t.contains('матч')) {
+      return 'СПОРТ';
+    }
+    if (t.contains('экскурс')) return 'ЭКСКУРСИЯ';
+    if (t.contains('ярмарк')) return 'ЯРМАРКА';
+    return 'МЕРОПРИЯТИЕ';
+  }
+
+  /// Возвращает цену для билетного бейджа: конкретная сумма, «БЕСПЛАТНО» или «ПО ПРИГЛАСИТЕЛЬНЫМ».
   String? get displayPrice {
-    if (isFree) return 'Бесплатно';
+    if (isFree) return 'БЕСПЛАТНО';
     final label = priceLabel?.trim();
-    if (label != null &&
-        label.isNotEmpty &&
-        !label.toLowerCase().contains('платн')) {
-      return label;
+    if (label != null && label.isNotEmpty) {
+      final lower = label.toLowerCase();
+      if (lower.contains('бесплат')) return 'БЕСПЛАТНО';
+      if (lower.contains('приглас')) return 'ПО ПРИГЛАСИТЕЛЬНЫМ';
+      if (!lower.contains('платн')) return label;
     }
     if (minPrice != null && minPrice! > 0) return 'от $minPrice ₽';
     return null;
   }
 
-  String get formattedPrice => displayPrice ?? 'По запросу';
+  String get formattedPrice => displayPrice ?? 'БЕСПЛАТНО';
 }
