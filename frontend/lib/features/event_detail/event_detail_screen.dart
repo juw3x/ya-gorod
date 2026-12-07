@@ -506,8 +506,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   Text(
                                     event.isFree
                                         ? 'Бесплатно'
-                                        : (event.minPrice != null && event.minPrice! > 0
-                                            ? '${event.minPrice}'
+                                        : (event.effectiveMinPrice != null
+                                            ? '${event.effectiveMinPrice}'
                                             : (priceText ?? 'Уточняется')),
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,

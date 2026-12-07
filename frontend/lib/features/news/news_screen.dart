@@ -453,24 +453,14 @@ class _NewsCard extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: isDesktop ? 0 : 8),
       child: InteractiveScale(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => _NewsDetailPage(item: item)),
-        ),
+        onTap: () => context.push('/news/detail', extra: item),
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceIce.withValues(alpha: 0.20),
             borderRadius: BorderRadius.circular(cardRadius),
-            border: Border(
-              top: const BorderSide(color: Colors.white, width: 1),
-              left: const BorderSide(color: Colors.white, width: 1),
-              right: BorderSide(
-                color: Colors.white.withValues(alpha: 0.25),
-                width: 1,
-              ),
-              bottom: BorderSide(
-                color: Colors.white.withValues(alpha: 0.25),
-                width: 1,
-              ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.16),
+              width: 1,
             ),
           ),
           child: Column(
@@ -574,9 +564,9 @@ class _NewsCard extends StatelessWidget {
   }
 }
 
-class _NewsDetailPage extends StatelessWidget {
+class NewsDetailScreen extends StatelessWidget {
   final NewsItem item;
-  const _NewsDetailPage({required this.item});
+  const NewsDetailScreen({super.key, required this.item});
 
   List<Widget> _buildArticleParagraphs(String raw) {
     final parts = raw

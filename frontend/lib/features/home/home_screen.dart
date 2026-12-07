@@ -9,6 +9,7 @@ import '../../core/utils/scroll_bus.dart';
 import '../../core/widgets/main_shell.dart';
 import '../../data/models/event_model.dart';
 import '../../data/models/home_models.dart';
+import '../../data/models/news_model.dart';
 import '../../data/repositories/api_repository.dart';
 import 'widgets/banner_slider.dart';
 import 'widgets/stories_section.dart';
@@ -99,10 +100,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       });
     }
     try {
-      final data = await ApiRepository.fetchHome();
+      final homeFuture = ApiRepository.fetchHome();
+      final newsFuture = ApiRepository.fetchNews(
+        category: NewsCategory.all,
+        offset: 0,
+        limit: 60,
+      ).then<NewsPage?>((value) => value).catchError((_) => null);
+
+      final data = await homeFuture;
+      final newsPage = await newsFuture;
       if (!mounted) return;
+
+      final newsAsStories = (newsPage?.items ?? const <NewsItem>[])
+          .map(
+            (n) => StoryItem(
+              id: 'news_${n.id}',
+              title: n.title,
+              previewUrl: n.coverUrl,
+              mediaUrl: (n.videoUrl != null && n.videoUrl!.isNotEmpty)
+                  ? n.videoUrl
+                  : n.coverUrl,
+              isVideo: n.videoUrl != null && n.videoUrl!.isNotEmpty,
+              description: n.content.isNotEmpty ? n.content : n.title,
+            ),
+          )
+          .toList();
+
       setState(() {
-        _stories = data.stories;
+        _stories = [...data.stories, ...newsAsStories];
         _banners = data.banners;
         _allEntries = _buildEntries(data.events);
         if (!silent) _visibleCount = _initialPageSize;

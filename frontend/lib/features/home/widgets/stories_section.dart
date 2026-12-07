@@ -59,7 +59,9 @@ class StoriesSection extends StatelessWidget {
 
     for (final s in list) {
       final bucketIndex = _classifyStoryTopic(s);
-      buckets[bucketIndex].add(s);
+      if (buckets[bucketIndex].length < 12) {
+        buckets[bucketIndex].add(s);
+      }
     }
 
     return List.generate(_defaultTopics.length, (i) {
