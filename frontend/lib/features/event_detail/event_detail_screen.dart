@@ -365,70 +365,131 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       const SizedBox(height: 16),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+                        padding: EdgeInsets.fromLTRB(
+                          isDesktop ? 24 : 8,
+                          16,
+                          isDesktop ? 16 : 8,
+                          isDesktop ? 16 : 8,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.cardWhite,
                           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                        child: isDesktop
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  const Text(
-                                    'МЕСТО ПРОВЕДЕНИЯ',
-                                    style: AppTypography.detailCardCaption,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    event.venueName,
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.fontFamily,
-                                      color: AppColors.textDark,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                      height: 22 / 14,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'МЕСТО ПРОВЕДЕНИЯ',
+                                          style: AppTypography.detailCardCaption,
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Text(
+                                          event.venueName,
+                                          style: const TextStyle(
+                                            fontFamily: AppTypography.fontFamily,
+                                            color: AppColors.textDark,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 16,
+                                            height: 24 / 16,
+                                          ),
+                                        ),
+                                        if (event.venueAddress.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            event.venueAddress,
+                                            style: const TextStyle(
+                                              fontFamily: AppTypography.fontFamily,
+                                              color: AppColors.textDark,
+                                              fontSize: 14,
+                                              height: 20 / 14,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                  if (event.venueAddress.isNotEmpty) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      event.venueAddress,
-                                      style: const TextStyle(
-                                        fontFamily: AppTypography.fontFamily,
-                                        color: AppColors.textDark,
-                                        fontSize: 12,
-                                        height: 18 / 12,
+                                  const SizedBox(width: 24),
+                                  InteractiveScale(
+                                    onTap: () => _openMap(event),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: SizedBox(
+                                        width: 420,
+                                        height: 108,
+                                        child: Image.asset(
+                                          AppIcons.eventMapBgPng,
+                                          fit: BoxFit.cover,
+                                          alignment: Alignment.centerLeft,
+                                        ),
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ],
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 16, right: 8),
-                              child: InteractiveScale(
-                                onTap: () => _openMap(event),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: SizedBox(
-                                    height: 84,
-                                    width: double.infinity,
-                                    child: Image.asset(
-                                      AppIcons.eventMapBgPng,
-                                      fit: BoxFit.cover,
-                                      alignment: Alignment.centerLeft,
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'МЕСТО ПРОВЕДЕНИЯ',
+                                          style: AppTypography.detailCardCaption,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          event.venueName,
+                                          style: const TextStyle(
+                                            fontFamily: AppTypography.fontFamily,
+                                            color: AppColors.textDark,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                            height: 22 / 14,
+                                          ),
+                                        ),
+                                        if (event.venueAddress.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            event.venueAddress,
+                                            style: const TextStyle(
+                                              fontFamily: AppTypography.fontFamily,
+                                              color: AppColors.textDark,
+                                              fontSize: 12,
+                                              height: 18 / 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(height: 18),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 16, right: 8),
+                                    child: InteractiveScale(
+                                      onTap: () => _openMap(event),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: SizedBox(
+                                          height: 84,
+                                          width: double.infinity,
+                                          child: Image.asset(
+                                            AppIcons.eventMapBgPng,
+                                            fit: BoxFit.cover,
+                                            alignment: Alignment.centerLeft,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                       const SizedBox(height: 16),
                       Container(

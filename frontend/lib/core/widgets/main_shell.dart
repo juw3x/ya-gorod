@@ -663,7 +663,6 @@ class DesktopFooter extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      _footerLink('Афиша', () => context.go('/home')),
                       _footerLink('Новости', () => context.go('/news')),
                       _footerLink('Предложить мероприятие', () => context.go('/propose')),
                     ],
@@ -685,7 +684,7 @@ class DesktopFooter extends StatelessWidget {
                         () => context.push('/page/privacy'),
                       ),
                       _footerLink(
-                        'Обработка персональных данных',
+                        'Персональные данные',
                         () => context.push('/page/personal-data'),
                       ),
                       _footerLink(
@@ -708,7 +707,7 @@ class DesktopFooter extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       _footerLink(
-                        '+7 800 000 00 00',
+                        '+7 800 000 0000',
                         () => launchUrl(Uri.parse('tel:+78000000000')),
                       ),
                       const SizedBox(height: 8),
@@ -751,8 +750,12 @@ class DesktopFooter extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Городские события и возможности',
-                              style: TextStyle(color: Colors.white70, fontSize: 11),
+                              'Городские события\nи возможности',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                                height: 1.3,
+                              ),
                             ),
                           ],
                         ),
@@ -767,13 +770,23 @@ class DesktopFooter extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 28),
-            const Divider(height: 1, color: AppColors.dividerSlate),
+            Divider(height: 1, color: AppColors.dividerSlate.withValues(alpha: 0.55)),
             const SizedBox(height: 18),
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('2026, Я – Город', style: AppTypography.menuLink),
-                Text('Ноябрьск', style: AppTypography.menuLink),
+                Text(
+                  '2026, Я – Город',
+                  style: AppTypography.menuLink.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+                Text(
+                  'Ноябрьск',
+                  style: AppTypography.menuLink.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
               ],
             ),
           ],
