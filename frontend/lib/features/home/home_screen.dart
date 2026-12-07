@@ -429,18 +429,13 @@ class _EventCard extends StatelessWidget {
 
   const _EventCard({required this.entry, required this.isDesktop});
 
-  String? _normalizeCategory(String raw) {
-    final c = raw.trim();
-    if (c.isEmpty || c.toLowerCase() == 'другое') return null;
-    return c.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final event = entry.event;
     final timeText = entry.periodRangeLabel ?? entry.timeLabel;
     final priceText = event.displayPrice;
-    final categoryLabel = _normalizeCategory(event.category);
+    final categoryLabel = event.displayCategory;
+    final ageLabel = event.ageRating.trim().isNotEmpty ? event.ageRating.trim() : '0+';
     final radius = isDesktop ? AppSpacing.radiusLg : AppSpacing.radiusMd;
 
     return Padding(
@@ -500,29 +495,27 @@ class _EventCard extends StatelessWidget {
                         height: 20,
                         child: Row(
                           children: [
-                            if (categoryLabel != null) ...[
-                              Container(
-                                height: 20,
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                decoration: BoxDecoration(
-                                  color: AppColors.badgeDark,
-                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  categoryLabel,
-                                  style: const TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    color: AppColors.accentCyan,
-                                    fontSize: 8,
-                                    height: 12 / 8,
-                                    letterSpacing: 0.4,
-                                    fontWeight: FontWeight.w400,
-                                  ),
+                            Container(
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              decoration: BoxDecoration(
+                                color: AppColors.badgeDark,
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                categoryLabel,
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  color: AppColors.accentCyan,
+                                  fontSize: 8,
+                                  height: 12 / 8,
+                                  letterSpacing: 0.4,
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                            ],
+                            ),
+                            const SizedBox(width: 4),
                             if (priceText != null)
                               ClipPath(
                                 clipper: const TicketClipper.small(),
@@ -538,7 +531,7 @@ class _EventCard extends StatelessWidget {
                                       color: AppColors.textDark,
                                       fontSize: 8,
                                       height: 12 / 8,
-                                      fontWeight: FontWeight.w400,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -585,26 +578,25 @@ class _EventCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                             ],
-                            if (event.ageRating.isNotEmpty)
-                              Container(
-                                height: 20,
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.ageBadgeBg,
-                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  event.ageRating,
-                                  style: const TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    color: AppColors.textDark,
-                                    fontSize: 10,
-                                    height: 14 / 10,
-                                    fontWeight: FontWeight.w400,
-                                  ),
+                            Container(
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.ageBadgeBg,
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                ageLabel,
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  color: AppColors.textDark,
+                                  fontSize: 10,
+                                  height: 14 / 10,
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
+                            ),
                           ],
                         ),
                       ),
