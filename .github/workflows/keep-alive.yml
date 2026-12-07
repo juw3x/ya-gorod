@@ -1,0 +1,16 @@
+name: Keep Render API Alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-api:
+    name: Ping Render API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/news?limit=1
+        run: |
+          curl -fsS --retry 2 --max-time 30 "https://ya-gorod-api.onrender.com/api/news?limit=1" > /dev/null
+          echo "API is awake: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
