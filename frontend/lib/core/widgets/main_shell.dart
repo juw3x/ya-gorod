@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -145,7 +146,11 @@ class AppHeaderBar extends StatelessWidget {
                   selected: false,
                   onTap: () => context.push('/page/contacts'),
                 ),
-                const SizedBox(width: 24),
+                if (kIsWeb) ...[
+                  const SizedBox(width: 16),
+                  const _DownloadAppButton(compact: true),
+                ],
+                const SizedBox(width: 16),
                 PrimaryGradientButton(
                   label: 'Предложить мероприятие',
                   iconAsset: AppIcons.add,
@@ -399,6 +404,10 @@ class AppDrawer extends StatelessWidget {
                           ),
                           onPressed: () => Navigator.pop(context),
                         ),
+                        if (kIsWeb) ...[
+                          const SizedBox(height: 16),
+                          const _DownloadAppButton(compact: false),
+                        ],
                       ],
                     ),
                   ),
@@ -465,6 +474,10 @@ class AppDrawer extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (kIsWeb) ...[
+                          const SizedBox(height: 16),
+                          const _DownloadAppButton(compact: false),
+                        ],
                       ],
                     ),
                   ),
@@ -508,6 +521,10 @@ class AppDrawer extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (kIsWeb) ...[
+                          const SizedBox(height: 16),
+                          const _DownloadAppButton(compact: false),
+                        ],
                       ],
                     ),
                   ),
@@ -519,6 +536,10 @@ class AppDrawer extends StatelessWidget {
                       children: [
                         Text('2026, Я – Город', style: AppTypography.menuLink),
                         Text('Ноябрьск', style: AppTypography.menuLink),
+                        if (kIsWeb) ...[
+                          const SizedBox(height: 16),
+                          const _DownloadAppButton(compact: false),
+                        ],
                       ],
                     ),
                   ),
@@ -701,36 +722,46 @@ class DesktopFooter extends StatelessWidget {
                     ],
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(width: 24),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    SvgPicture.asset(
-                      AppIcons.logoMy,
-                      width: 45,
-                      height: 30,
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'MyMerro',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                        SvgPicture.asset(
+                          AppIcons.logoMy,
+                          width: 45,
+                          height: 30,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
                           ),
                         ),
-                        Text(
-                          'Городские события и возможности',
-                          style: TextStyle(color: Colors.white70, fontSize: 11),
+                        const SizedBox(width: 12),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'MyMerro',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Городские события и возможности',
+                              style: TextStyle(color: Colors.white70, fontSize: 11),
+                            ),
+                          ],
                         ),
                       ],
                     ),
+                    if (kIsWeb) ...[
+                      const SizedBox(height: 16),
+                      const _DownloadAppButton(compact: false),
+                    ],
                   ],
                 ),
               ],
@@ -761,6 +792,73 @@ class DesktopFooter extends StatelessWidget {
           style: AppTypography.menuLink.copyWith(
             color: Colors.white.withValues(alpha: 0.85),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DownloadAppButton extends StatelessWidget {
+  final bool compact;
+  const _DownloadAppButton({required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveScale(
+      onTap: () => launchUrl(
+        Uri.parse(AppIcons.apkDownloadUrl),
+        mode: LaunchMode.externalApplication,
+      ),
+      child: Container(
+        height: compact ? 44 : 52,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 16),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.30),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                AppIcons.downloadAppPng,
+                width: compact ? 26 : 32,
+                height: compact ? 26 : 32,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Скачать приложение',
+                  style: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    color: Colors.white,
+                    fontSize: compact ? 12 : 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
+                ),
+                Text(
+                  'Android APK',
+                  style: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 10,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

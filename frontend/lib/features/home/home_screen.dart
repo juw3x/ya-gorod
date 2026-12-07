@@ -367,11 +367,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       contentWidgets.add(
         ResponsiveContainer(
           child: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: PrimaryGradientButton(
-              label: 'Показать еще мероприятия',
-              fontSize: 14,
-              onTap: () => setState(() => _visibleCount += _pageStep),
+            padding: const EdgeInsets.only(top: 12),
+            child: Center(
+              child: SizedBox(
+                width: isDesktop ? 278 : double.infinity,
+                child: PrimaryGradientButton(
+                  label: 'Показать еще мероприятия',
+                  fontSize: 14,
+                  onTap: () => setState(() => _visibleCount += _pageStep),
+                ),
+              ),
             ),
           ),
         ),

@@ -67,10 +67,10 @@ class _BannerSliderState extends State<BannerSlider> {
     final isDesktop = AppBreakpoints.isDesktop(context);
     final total = widget.banners.length;
 
-    return Column(
+    final sliderBody = Column(
       children: [
         SizedBox(
-          height: isDesktop ? 280 : 192,
+          height: isDesktop ? 302 : 192,
           child: PageView.builder(
             controller: _controller,
             padEnds: false,
@@ -89,8 +89,8 @@ class _BannerSliderState extends State<BannerSlider> {
 
               return Padding(
                 padding: EdgeInsets.only(
-                  left: isFirst ? side : 4,
-                  right: isLast ? side : 4,
+                  left: isDesktop ? (isFirst ? 0 : 8) : (isFirst ? side : 4),
+                  right: isDesktop ? (isLast ? 0 : 8) : (isLast ? side : 4),
                 ),
                 child: InteractiveScale(
                   onTap: (banner.targetUrl == null ||
@@ -254,5 +254,6 @@ class _BannerSliderState extends State<BannerSlider> {
         ],
       ],
     );
+    return isDesktop ? ResponsiveContainer(child: sliderBody) : sliderBody;
   }
 }

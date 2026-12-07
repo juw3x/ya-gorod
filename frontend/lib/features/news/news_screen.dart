@@ -122,31 +122,58 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text('Новости', style: AppTypography.pageTitle(isDesktop)),
-                    PrimaryGradientButton(
-                      label: 'Предложить новость',
-                      iconAsset: AppIcons.news,
-                      height: 32,
-                      fontSize: 12,
-                      iconSize: 16,
-                      expand: false,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      onTap: () => context.go('/propose'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    _buildFilterTag(NewsCategory.official, 'ОФИЦИАЛЬНЫЕ'),
-                    const SizedBox(width: 8),
-                    _buildFilterTag(NewsCategory.city, 'ГОРОДСКИЕ'),
-                  ],
-                ),
+                if (isDesktop) ...[
+                  Text('Новости', style: AppTypography.pageTitle(true)),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          _buildFilterTag(NewsCategory.official, 'ОФИЦИАЛЬНЫЕ'),
+                          const SizedBox(width: 8),
+                          _buildFilterTag(NewsCategory.city, 'ГОРОДСКИЕ'),
+                        ],
+                      ),
+                      PrimaryGradientButton(
+                        label: 'Предложить новость',
+                        iconAsset: AppIcons.news,
+                        height: 36,
+                        fontSize: 12,
+                        iconSize: 16,
+                        expand: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        onTap: () => context.go('/propose'),
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text('Новости', style: AppTypography.pageTitle(false)),
+                      PrimaryGradientButton(
+                        label: 'Предложить новость',
+                        iconAsset: AppIcons.news,
+                        height: 32,
+                        fontSize: 12,
+                        iconSize: 16,
+                        expand: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        onTap: () => context.go('/propose'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      _buildFilterTag(NewsCategory.official, 'ОФИЦИАЛЬНЫЕ'),
+                      const SizedBox(width: 8),
+                      _buildFilterTag(NewsCategory.city, 'ГОРОДСКИЕ'),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 16),
                 if (_isLoading && _loaded.isEmpty)
                   const Padding(
@@ -206,12 +233,17 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
                   )
                 else if (!_isLoading && _loaded.length < _total)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: PrimaryGradientButton(
-                      label: 'Показать еще',
-                      fontSize: 12,
-                      loading: _isLoadingMore,
-                      onTap: () => _fetchNews(reset: false),
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Center(
+                      child: SizedBox(
+                        width: isDesktop ? 278 : double.infinity,
+                        child: PrimaryGradientButton(
+                          label: 'Показать еще',
+                          fontSize: 12,
+                          loading: _isLoadingMore,
+                          onTap: () => _fetchNews(reset: false),
+                        ),
+                      ),
                     ),
                   ),
               ],

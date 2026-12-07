@@ -13,7 +13,7 @@ class AppBreakpoints {
 class AppSpacing {
   static const double mobileSide = 22;
   static const double desktopSide = 32;
-  static const double desktopMaxWidth = 1200;
+  static const double desktopMaxWidth = 1372;
 
   static const double radiusSm = 8;
   static const double radiusMd = 16;
@@ -176,7 +176,11 @@ class AppIcons {
 
   static const String logoYaPng = 'assets/images/logo_ya.png';
   static const String auroraTopPng = 'assets/images/aurora_top.png';
+  static const String downloadAppPng = 'assets/images/ic_download_app.png';
   static const String logoMaxWhitePng = 'assets/images/logo_max_white.png';
+
+  static const String apkDownloadUrl =
+      'https://github.com/juw3x/ya-gorod/releases/latest/download/Ya-Gorod.apk';
   static const String logoMaxDarkPng = 'assets/images/logo_max_dark.png';
   static const String eventMapBgPng = 'assets/images/event_map_bg.png';
 

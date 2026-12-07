@@ -86,19 +86,23 @@ class StoriesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = _buildGroups(stories);
+    final isDesktop = AppBreakpoints.isDesktop(context);
     final side = AppSpacing.side(context);
+    final cardHeight = isDesktop ? 165.0 : 104.0;
 
-    return SizedBox(
-      height: 104,
+    final listWidget = SizedBox(
+      height: cardHeight,
       child: ListView.separated(
-        padding: EdgeInsets.symmetric(horizontal: side),
+        padding: EdgeInsets.symmetric(horizontal: isDesktop ? 0 : side),
         scrollDirection: Axis.horizontal,
         itemCount: groups.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => SizedBox(width: isDesktop ? 16 : 8),
         itemBuilder: (context, index) {
           final group = groups[index];
           final cover = group.items.first;
-          final width = index == 0 ? 124.0 : 104.0;
+          final width = isDesktop
+              ? (index == 0 ? 212.0 : 186.0)
+              : (index == 0 ? 124.0 : 104.0);
           final useBakedAsset = group.fallbackAsset != null;
 
           return InteractiveScale(
@@ -131,7 +135,7 @@ class StoriesSection extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               child: SizedBox(
                 width: width,
-                height: 104,
+                height: cardHeight,
                 child: useBakedAsset
                     ? Image.asset(group.fallbackAsset!, fit: BoxFit.cover)
                     : Stack(
@@ -202,6 +206,7 @@ class StoriesSection extends StatelessWidget {
         },
       ),
     );
+    return isDesktop ? ResponsiveContainer(child: listWidget) : listWidget;
   }
 }
 
