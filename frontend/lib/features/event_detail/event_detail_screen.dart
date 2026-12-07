@@ -194,10 +194,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
                         children: [
                           Container(
                             height: 22,
@@ -219,36 +216,45 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                             ),
                           ),
-                          if (headerDate.isNotEmpty)
-                            Container(
-                              height: 22,
-                              padding: const EdgeInsets.symmetric(horizontal: 5),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                border: Border.all(color: AppColors.timeBorder),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const AppSvgIcon(
-                                    AppIcons.clock,
-                                    size: 12,
-                                    color: AppColors.textDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    headerDate,
-                                    style: const TextStyle(
-                                      fontFamily: AppTypography.fontFamily,
+                          if (headerDate.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Container(
+                                height: 22,
+                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                  border: Border.all(color: AppColors.timeBorder),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppSvgIcon(
+                                      AppIcons.clock,
+                                      size: 12,
                                       color: AppColors.textDark,
-                                      fontSize: 8,
-                                      height: 12 / 8,
-                                      fontWeight: FontWeight.w400,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        headerDate,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          color: AppColors.textDark,
+                                          fontSize: 8,
+                                          height: 12 / 8,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
+                          ],
+                          const SizedBox(width: 8),
                           Container(
                             height: 20,
                             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -533,28 +539,32 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        ClipPath(
-                          clipper: const TicketClipper.large(),
-                          child: Container(
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            color: AppColors.ticketBlue,
-                            alignment: Alignment.center,
-                            child: Text(
-                              priceText ?? event.formattedPrice,
-                              style: const TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                color: AppColors.textDark,
-                                fontSize: 16,
-                                height: 24 / 16,
-                                fontWeight: FontWeight.w600,
+                        if (priceText != null)
+                          ClipPath(
+                            clipper: const TicketClipper.large(),
+                            child: Container(
+                              height: 48,
+                              padding: const EdgeInsets.symmetric(horizontal: 20),
+                              color: AppColors.ticketBlue,
+                              alignment: Alignment.center,
+                              child: Text(
+                                priceText,
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  color: AppColors.textDark,
+                                  fontSize: 16,
+                                  height: 24 / 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        if (event.ticketUrl != null &&
-                            event.ticketUrl!.isNotEmpty) ...[
+                        if (priceText != null &&
+                            event.ticketUrl != null &&
+                            event.ticketUrl!.isNotEmpty)
                           const SizedBox(width: 8),
+                        if (event.ticketUrl != null &&
+                            event.ticketUrl!.isNotEmpty)
                           PrimaryGradientButton(
                             label: 'Купить билет',
                             height: 48,
@@ -566,7 +576,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               mode: LaunchMode.externalApplication,
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ),

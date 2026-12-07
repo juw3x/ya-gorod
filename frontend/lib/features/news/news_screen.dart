@@ -18,7 +18,7 @@ class NewsScreen extends StatefulWidget {
 }
 
 class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
-  static const int _pageSize = 5;
+  static const int _pageSize = 20;
 
   final ScrollController _scrollController = ScrollController();
   NewsCategory _selectedFilter = NewsCategory.all;

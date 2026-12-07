@@ -142,9 +142,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } else {
         for (final session in event.sessions) {
           if (session.isCompleted(now)) continue;
+          final validEnd = session.endTime != null &&
+              session.endTime!.trim().isNotEmpty &&
+              session.endTime!.trim() != '23:59';
           final timeLabel = session.startTime == null
               ? null
-              : (session.endTime != null
+              : (validEnd
                   ? '${session.startTime} • ${session.endTime}'
                   : session.startTime);
           entries.add(_AfishaEntry(

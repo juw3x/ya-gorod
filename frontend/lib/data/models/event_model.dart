@@ -167,5 +167,5 @@ class EventModel {
     return null;
   }
 
-  String get formattedPrice => displayPrice ?? 'Бесплатно';
+  String get formattedPrice => displayPrice ?? 'По запросу';
 }
