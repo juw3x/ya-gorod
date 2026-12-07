@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import '../../data/models/event_model.dart';
+import '../../data/models/news_model.dart';
 import '../../features/event_detail/event_detail_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/news/news_screen.dart';
@@ -32,7 +33,20 @@ final appRouter = GoRouter(
           ),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(path: '/news', builder: (context, state) => const NewsScreen()),
+          GoRoute(
+            path: '/news',
+            builder: (context, state) => const NewsScreen(),
+            routes: [
+              GoRoute(
+                path: 'detail',
+                builder: (context, state) {
+                  final extra = state.extra;
+                  if (extra is! NewsItem) return const NotFoundScreen();
+                  return NewsDetailScreen(item: extra);
+                },
+              ),
+            ],
+          ),
         ]),
         StatefulShellBranch(routes: [
           GoRoute(path: '/propose', builder: (context, state) => const ProposeEventScreen()),

@@ -228,19 +228,11 @@ class AppBottomNav extends StatelessWidget {
             height: 68,
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF181E53).withValues(alpha: 0.10),
+              color: const Color(0xFF181E53).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              border: Border(
-                top: const BorderSide(color: Colors.white, width: 1),
-                left: const BorderSide(color: Colors.white, width: 1),
-                right: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.25),
-                  width: 1,
-                ),
-                bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.25),
-                  width: 1,
-                ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.24),
+                width: 1,
               ),
             ),
             child: Row(

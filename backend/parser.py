@@ -68,6 +68,23 @@ def _extract_time(text: str) -> Optional[str]:
     return f"{int(m.group(1)):02d}:{m.group(2)}"
 
 
+def _extract_min_price(text: str) -> Optional[int]:
+    if not text:
+        return None
+    cleaned = text.replace("\u00a0", " ")
+    m = re.search(r"(?:от\s*)?(\d[\d\s]{1,6})\s*(?:₽|руб\.?|р\.)", cleaned, re.IGNORECASE)
+    if not m:
+        m = re.search(r"\b(\d{2,6})\b", cleaned)
+    if not m:
+        return None
+    digits = re.sub(r"\s+", "", m.group(1))
+    try:
+        val = int(digits)
+        return val if val > 0 else None
+    except ValueError:
+        return None
+
+
 def _format_ru_time(iso_str: Optional[str]) -> str:
     tz = timezone(timedelta(hours=5))
     try:
@@ -338,13 +355,18 @@ async def run_parse_cycle(db: Session, EventDB, NewsDB) -> Dict[str, int]:
     for e in rus_events:
         date_iso, start_time = _parse_ru_date_time(e["date_text"], now_dt)
         text_lower = f"{e['title']} {e['kicker']}".lower()
-        is_free = "бесплатн" in e["price_text"].lower() or e["price_text"].strip().startswith("0")
+        price_lower = e["price_text"].lower()
+        is_free = "бесплатн" in price_lower or e["price_text"].strip().startswith("0")
+        min_price = None if is_free else _extract_min_price(e["price_text"])
         exists = db.query(EventDB).filter(EventDB.source_url == e["url"]).first()
         if exists:
             exists.updated_at = datetime.utcnow()
             if e["cover_url"]:
                 exists.cover_url = e["cover_url"]
             exists.description = e["description"]
+            exists.is_free = is_free
+            if min_price is not None:
+                exists.min_price = min_price
             exists.period_start = date_iso
             exists.period_end = date_iso
             exists.sessions = [{"date": date_iso, "startTime": start_time, "endTime": "23:59"}]
@@ -361,6 +383,7 @@ async def run_parse_cycle(db: Session, EventDB, NewsDB) -> Dict[str, int]:
             video_url=None,
             gallery_urls=[],
             is_free=is_free,
+            min_price=min_price,
             schedule_type="period",
             period_start=date_iso,
             period_end=date_iso,

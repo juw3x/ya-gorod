@@ -153,6 +153,28 @@ class EventModel {
     return 'МЕРОПРИЯТИЕ';
   }
 
+  /// Извлекает минимальную цену из поля minPrice или из строки «Билеты: ...» в описании.
+  int? get effectiveMinPrice {
+    if (minPrice != null && minPrice! > 0) return minPrice;
+    final normalized = description.replaceAll('\u00A0', ' ');
+    final ticketLine = RegExp(
+      r'Билеты\s*:\s*([^\n]+)',
+      caseSensitive: false,
+    ).firstMatch(normalized);
+    final source = ticketLine?.group(1) ?? normalized;
+    final priceMatch = RegExp(
+      r'(?:от\s*)?(\d[\d\s]{1,6})\s*(?:₽|руб\.?)',
+      caseSensitive: false,
+    ).firstMatch(source);
+    if (priceMatch != null) {
+      final parsed = int.tryParse(
+        priceMatch.group(1)!.replaceAll(RegExp(r'\s+'), ''),
+      );
+      if (parsed != null && parsed > 0) return parsed;
+    }
+    return null;
+  }
+
   /// Возвращает цену для билетного бейджа: конкретная сумма, «Бесплатно» или «По пригласительным».
   String? get displayPrice {
     if (isFree) return 'Бесплатно';
@@ -163,7 +185,18 @@ class EventModel {
       if (lower.contains('приглас')) return 'По пригласительным';
       if (!lower.contains('платн')) return label;
     }
-    if (minPrice != null && minPrice! > 0) return 'от $minPrice ₽';
+    final price = effectiveMinPrice;
+    if (price != null && price > 0) return 'от $price ₽';
+
+    final descLower = description.toLowerCase();
+    if (descLower.contains('билеты: бесплат') ||
+        descLower.contains('вход свободный') ||
+        descLower.contains('вход бесплатный')) {
+      return 'Бесплатно';
+    }
+    if (descLower.contains('по пригласительн')) {
+      return 'По пригласительным';
+    }
     return null;
   }
 
