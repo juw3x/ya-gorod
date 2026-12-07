@@ -196,18 +196,22 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
                   LayoutBuilder(
                     builder: (ctx, constraints) {
                       final cols = constraints.maxWidth >= 1000 ? 3 : 2;
-                      final w = (constraints.maxWidth - 16 * (cols - 1)) / cols;
-                      return Wrap(
-                        spacing: 16,
-                        runSpacing: 16,
-                        children: _loaded
-                            .map(
-                              (item) => SizedBox(
-                                width: w,
-                                child: _NewsCard(item: item, isDesktop: true),
-                              ),
-                            )
-                            .toList(),
+                      final w = (constraints.maxWidth - 20 * (cols - 1)) / cols;
+                      return SizedBox(
+                        width: constraints.maxWidth,
+                        child: Wrap(
+                          alignment: WrapAlignment.start,
+                          spacing: 20,
+                          runSpacing: 20,
+                          children: _loaded
+                              .map(
+                                (item) => SizedBox(
+                                  width: w,
+                                  child: _NewsCard(item: item, isDesktop: true),
+                                ),
+                              )
+                              .toList(),
+                        ),
                       );
                     },
                   )
@@ -489,6 +493,28 @@ class _NewsCard extends StatelessWidget {
 
   const _NewsCard({required this.item, required this.isDesktop});
 
+  Widget _desktopNewsPlaceholder(double mediaRadius) {
+    return Container(
+      height: 200,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(mediaRadius),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B4B82), Color(0xFF1A2A52)],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Image.asset(
+        AppIcons.logoYaPng,
+        width: 56,
+        height: 56,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasVideo = item.videoUrl != null && item.videoUrl!.isNotEmpty;
@@ -504,6 +530,7 @@ class _NewsCard extends StatelessWidget {
       child: InteractiveScale(
         onTap: () => context.push('/news/detail', extra: item),
         child: Container(
+          height: isDesktop ? 356 : null,
           decoration: BoxDecoration(
             color: AppColors.surfaceIce.withValues(alpha: 0.20),
             borderRadius: BorderRadius.circular(cardRadius),
@@ -537,74 +564,149 @@ class _NewsCard extends StatelessWidget {
                       height: isDesktop ? 200 : 156,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                      errorWidget: (_, _, _) => isDesktop
+                          ? _desktopNewsPlaceholder(mediaRadius)
+                          : const SizedBox.shrink(),
                     ),
                   ),
+                )
+              else if (isDesktop)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                  child: _desktopNewsPlaceholder(mediaRadius),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(23, 14, 23, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.cardTitle(
-                        isDesktop,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              if (isDesktop)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(23, 14, 23, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (showSource)
-                          _SourceBadge(
-                            sourceName: sourceDomain,
-                            textColor: Colors.white,
+                        Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.cardTitle(
+                            true,
+                            color: Colors.white,
                           ),
-                        if (dateText.isNotEmpty)
-                          Container(
-                            height: 22,
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                              border: Border.all(
-                                color: AppColors.timeBorder,
-                                width: 1,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (showSource)
+                              _SourceBadge(
+                                sourceName: sourceDomain,
+                                textColor: Colors.white,
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const AppSvgIcon(
-                                  AppIcons.clock,
-                                  size: 12,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  dateText,
-                                  style: const TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    fontSize: 8,
-                                    height: 12 / 8,
-                                    letterSpacing: 0.4,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w400,
+                            if (dateText.isNotEmpty)
+                              Container(
+                                height: 22,
+                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                  border: Border.all(
+                                    color: AppColors.timeBorder,
+                                    width: 1,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppSvgIcon(
+                                      AppIcons.clock,
+                                      size: 12,
+                                      color: Colors.white,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      dateText,
+                                      style: const TextStyle(
+                                        fontFamily: AppTypography.fontFamily,
+                                        fontSize: 8,
+                                        height: 12 / 8,
+                                        letterSpacing: 0.4,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(23, 14, 23, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.cardTitle(
+                          false,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (showSource)
+                            _SourceBadge(
+                              sourceName: sourceDomain,
+                              textColor: Colors.white,
+                            ),
+                          if (dateText.isNotEmpty)
+                            Container(
+                              height: 22,
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                border: Border.all(
+                                  color: AppColors.timeBorder,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const AppSvgIcon(
+                                    AppIcons.clock,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    dateText,
+                                    style: const TextStyle(
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontSize: 8,
+                                      height: 12 / 8,
+                                      letterSpacing: 0.4,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

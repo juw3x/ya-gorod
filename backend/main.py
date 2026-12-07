@@ -301,7 +301,7 @@ def health():
 
 
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "https://ya-gorod-api.onrender.com").rstrip("/")
-ALLOWED_PROXY_HOSTS = ("telesco.pe", "cdn-telegram.org", "telegram.org")
+ALLOWED_PROXY_HOSTS = ("telesco.pe", "cdn-telegram.org", "telegram.org", "rus-noyabrsk.ru")
 
 
 def _proxy_url(url: str | None) -> str | None:

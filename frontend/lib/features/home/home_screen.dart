@@ -330,17 +330,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: LayoutBuilder(
               builder: (ctx, constraints) {
                 final itemWidth = (constraints.maxWidth - 20) / 2;
-                return Wrap(
-                  spacing: 20,
-                  runSpacing: 20,
-                  children: items
-                      .map(
-                        (e) => SizedBox(
-                          width: itemWidth,
-                          child: _EventCard(entry: e, isDesktop: true),
-                        ),
-                      )
-                      .toList(),
+                return SizedBox(
+                  width: constraints.maxWidth,
+                  child: Wrap(
+                    alignment: WrapAlignment.start,
+                    spacing: 20,
+                    runSpacing: 20,
+                    children: items
+                        .map(
+                          (e) => SizedBox(
+                            width: itemWidth,
+                            child: _EventCard(entry: e, isDesktop: true),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 );
               },
             ),
