@@ -153,19 +153,19 @@ class EventModel {
     return 'МЕРОПРИЯТИЕ';
   }
 
-  /// Возвращает цену для билетного бейджа: конкретная сумма, «БЕСПЛАТНО» или «ПО ПРИГЛАСИТЕЛЬНЫМ».
+  /// Возвращает цену для билетного бейджа: конкретная сумма, «Бесплатно» или «По пригласительным».
   String? get displayPrice {
-    if (isFree) return 'БЕСПЛАТНО';
+    if (isFree) return 'Бесплатно';
     final label = priceLabel?.trim();
     if (label != null && label.isNotEmpty) {
       final lower = label.toLowerCase();
-      if (lower.contains('бесплат')) return 'БЕСПЛАТНО';
-      if (lower.contains('приглас')) return 'ПО ПРИГЛАСИТЕЛЬНЫМ';
+      if (lower.contains('бесплат')) return 'Бесплатно';
+      if (lower.contains('приглас')) return 'По пригласительным';
       if (!lower.contains('платн')) return label;
     }
     if (minPrice != null && minPrice! > 0) return 'от $minPrice ₽';
     return null;
   }
 
-  String get formattedPrice => displayPrice ?? 'БЕСПЛАТНО';
+  String get formattedPrice => displayPrice ?? 'Бесплатно';
 }
