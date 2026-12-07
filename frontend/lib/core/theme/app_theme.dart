@@ -459,7 +459,7 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
   Widget build(BuildContext context) {
     if (widget.imageUrls.isEmpty) return const SizedBox.shrink();
     final total = widget.imageUrls.length;
-    final dotCount = total > 1 ? total : 4;
+    final canSlide = total > 1;
 
     return Column(
       children: [
@@ -473,6 +473,9 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
               children: [
                 PageView.builder(
                   controller: _controller,
+                  physics: canSlide
+                      ? const PageScrollPhysics()
+                      : const NeverScrollableScrollPhysics(),
                   itemCount: total,
                   onPageChanged: (i) => setState(() => _current = i),
                   itemBuilder: (_, i) {
@@ -496,48 +499,52 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
                     );
                   },
                 ),
-                Positioned(
-                  left: 20,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: _sliderArrow(left: true, onTap: () => _step(-1)),
+                if (canSlide) ...[
+                  Positioned(
+                    left: 20,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _sliderArrow(left: true, onTap: () => _step(-1)),
+                    ),
                   ),
-                ),
-                Positioned(
-                  right: 20,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: _sliderArrow(left: false, onTap: () => _step(1)),
+                  Positioned(
+                    right: 20,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _sliderArrow(left: false, onTap: () => _step(1)),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            dotCount,
-            (i) {
-              final active = i == (_current % dotCount);
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                width: 14,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: active
-                      ? Colors.white
-                      : const Color(0xFFACACAC).withValues(alpha: 0.24),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-              );
-            },
+        if (canSlide) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              total,
+              (i) {
+                final active = i == _current;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  width: 14,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? Colors.white
+                        : const Color(0xFFACACAC).withValues(alpha: 0.24),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                );
+              },
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -753,14 +760,14 @@ class _AuroraPainter extends CustomPainter {
     _drawOrb(
       canvas,
       center: Offset(
-        size.width * (0.54 + 0.11 * math.sin(t)),
-        size.height * (0.03 + 0.025 * math.cos(t)),
+        size.width * (0.56 + 0.05 * math.sin(t)),
+        size.height * (0.04 + 0.015 * math.cos(t)),
       ),
-      rx: minDim * 0.65,
-      ry: 240,
+      rx: minDim * 0.52,
+      ry: 190,
       colors: [
-        const Color(0xFF18F0FF).withValues(alpha: 0.48),
-        const Color(0xFF1699FF).withValues(alpha: 0.24),
+        const Color(0xFF4BE8D8).withValues(alpha: 0.42),
+        const Color(0xFF56B8FF).withValues(alpha: 0.22),
         Colors.transparent,
       ],
     );
@@ -768,14 +775,14 @@ class _AuroraPainter extends CustomPainter {
     _drawOrb(
       canvas,
       center: Offset(
-        size.width * (0.25 + 0.14 * math.cos(t * 0.85 + 1.1)),
-        size.height * (0.14 + 0.035 * math.sin(t)),
+        size.width * (0.30 + 0.06 * math.cos(t * 0.85 + 1.1)),
+        size.height * (0.16 + 0.02 * math.sin(t)),
       ),
-      rx: minDim * 0.62,
-      ry: 250,
+      rx: minDim * 0.50,
+      ry: 200,
       colors: [
-        const Color(0xFF8114FF).withValues(alpha: 0.36),
-        const Color(0xFF2838FF).withValues(alpha: 0.18),
+        const Color(0xFF5A24D6).withValues(alpha: 0.24),
+        const Color(0xFF2B52A8).withValues(alpha: 0.14),
         Colors.transparent,
       ],
     );
@@ -783,14 +790,14 @@ class _AuroraPainter extends CustomPainter {
     _drawOrb(
       canvas,
       center: Offset(
-        size.width * (0.74 + 0.10 * math.sin(t + 2.4)),
-        size.height * (0.78 + 0.035 * math.cos(t)),
+        size.width * (0.76 + 0.05 * math.sin(t + 2.4)),
+        size.height * (0.82 + 0.02 * math.cos(t)),
       ),
-      rx: minDim * 0.58,
-      ry: 230,
+      rx: minDim * 0.52,
+      ry: 210,
       colors: [
-        const Color(0xFF8114FF).withValues(alpha: 0.20),
-        const Color(0xFF18F0FF).withValues(alpha: 0.10),
+        const Color(0xFF5A24D6).withValues(alpha: 0.14),
+        const Color(0xFF18F0FF).withValues(alpha: 0.08),
         Colors.transparent,
       ],
     );

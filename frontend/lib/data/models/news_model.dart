@@ -11,6 +11,7 @@ class NewsItem {
   final String externalUrl;
   final String? coverUrl;
   final String? videoUrl;
+  final List<String> galleryUrls;
 
   const NewsItem({
     required this.id,
@@ -21,6 +22,7 @@ class NewsItem {
     required this.externalUrl,
     this.coverUrl,
     this.videoUrl,
+    this.galleryUrls = const [],
   });
 
   factory NewsItem.fromJson(Map<String, dynamic> json) => NewsItem(
@@ -32,6 +34,11 @@ class NewsItem {
         externalUrl: json['external_url'] ?? '',
         coverUrl: ApiClient.resolveMediaUrl(json['cover_url']),
         videoUrl: ApiClient.resolveMediaUrl(json['video_url']),
+        galleryUrls: ((json['gallery_urls'] as List?) ?? const [])
+            .map((e) => ApiClient.resolveMediaUrl(e?.toString()))
+            .whereType<String>()
+            .where((u) => u.isNotEmpty)
+            .toList(),
       );
 
   String get categoryLabel => category == NewsCategory.official ? 'Официальные' : 'Городские';

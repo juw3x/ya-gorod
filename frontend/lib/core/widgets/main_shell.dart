@@ -14,11 +14,16 @@ class YaLogoBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.24),
-      child: Image.asset(
-        AppIcons.logoYaPng,
+      child: Container(
         width: size,
         height: size,
-        fit: BoxFit.contain,
+        color: Colors.white.withValues(alpha: 0.16),
+        child: Image.asset(
+          AppIcons.logoYaPng,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
       ),
     );
   }
@@ -151,11 +156,16 @@ class AppHeaderBar extends StatelessWidget {
                 ),
               ] else
                 Builder(
-                  builder: (ctx) => IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                    icon: const AppSvgIcon(AppIcons.burger, size: 24, color: Colors.white),
-                    onPressed: () => Scaffold.of(ctx).openEndDrawer(),
+                  builder: (ctx) => InteractiveScale(
+                    onTap: () => Scaffold.of(ctx).openEndDrawer(),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: AppSvgIcon(
+                        AppIcons.burger,
+                        size: 24,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -241,14 +251,14 @@ class AppBottomNav extends StatelessWidget {
                   selected: currentIndex == 0,
                   onTap: () => onTap(0),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 20),
                 _NavTabItem(
                   iconAsset: AppIcons.news,
                   label: 'Новости',
                   selected: currentIndex == 1,
                   onTap: () => onTap(1),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 20),
                 _NavTabItem(
                   iconAsset: AppIcons.add,
                   label: 'Предложить',
@@ -283,64 +293,61 @@ class _NavTabItem extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              color: selected ? AppColors.mobileNavActive : Colors.transparent,
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AnimatedOpacity(
-                  opacity: selected ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Transform.translate(
-                      offset: const Offset(0, 17),
-                      child: ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                        child: Container(
-                          width: 73,
-                          height: 34,
-                          decoration: const BoxDecoration(
-                            color: AppColors.accentCyan,
-                            borderRadius: BorderRadius.all(
-                              Radius.elliptical(73, 34),
+        child: SizedBox(
+          height: 56,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                color: selected ? AppColors.mobileNavActive : Colors.transparent,
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimatedOpacity(
+                    opacity: selected ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Transform.translate(
+                        offset: const Offset(0, 27),
+                        child: ImageFiltered(
+                          imageFilter: ImageFilter.blur(sigmaX: 11, sigmaY: 11),
+                          child: Container(
+                            width: 73,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: AppColors.accentCyan.withValues(alpha: 0.62),
+                              borderRadius: const BorderRadius.all(
+                                Radius.elliptical(73, 34),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AppSvgIcon(
-                      iconAsset,
-                      size: 24,
-                      color: selected
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.88),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      label,
-                      style: AppTypography.navLabel.copyWith(
-                        color: selected
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.88),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppSvgIcon(
+                        iconAsset,
+                        size: 24,
+                        color: Colors.white,
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        style: AppTypography.navLabel,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

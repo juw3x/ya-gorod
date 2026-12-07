@@ -605,7 +605,7 @@ class _NewsDetailPage extends StatelessWidget {
     final hasCover = item.coverUrl != null && item.coverUrl!.isNotEmpty;
     final sourceDomain = AppFormatters.extractSourceDomain(item.externalUrl);
     final dateText = AppFormatters.formatNewsDateLabel(item.publishedAtLabel);
-    final sliderImages = [if (hasCover) item.coverUrl!];
+    final sliderImages = item.galleryUrls;
 
     return Scaffold(
       backgroundColor: Colors.transparent,

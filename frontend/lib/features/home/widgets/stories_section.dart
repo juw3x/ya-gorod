@@ -30,30 +30,53 @@ class StoriesSection extends StatelessWidget {
   ];
 
   List<_TopicGroup> _buildGroups(List<StoryItem> list) {
-    if (list.isEmpty) {
-      return List.generate(
-        _defaultTopics.length,
-        (i) => _TopicGroup(
-          title: _defaultTopics[i],
-          items: [
-            StoryItem(
-              id: 'topic_$i',
-              title: _defaultTopics[i],
-              description: 'Подборка «${_defaultTopics[i]}» в Ноябрьске',
-            ),
-          ],
+    final byNormalizedTitle = <String, List<StoryItem>>{};
+    final extraOrder = <String>[];
+
+    for (final s in list) {
+      final rawTitle = s.title.trim().isEmpty ? 'События' : s.title.trim();
+      final key = rawTitle.toLowerCase();
+      if (!byNormalizedTitle.containsKey(key)) {
+        extraOrder.add(key);
+      }
+      byNormalizedTitle.putIfAbsent(key, () => []).add(s);
+    }
+
+    final result = <_TopicGroup>[];
+    final usedKeys = <String>{};
+
+    // Always render the 6 core Figma story cards in exact order,
+    // attaching live API stories whenever their title matches.
+    for (var i = 0; i < _defaultTopics.length; i++) {
+      final topic = _defaultTopics[i];
+      final key = topic.toLowerCase();
+      final matched = byNormalizedTitle[key];
+      usedKeys.add(key);
+      result.add(
+        _TopicGroup(
+          title: topic,
+          items: (matched != null && matched.isNotEmpty)
+              ? matched
+              : [
+                  StoryItem(
+                    id: 'topic_$i',
+                    title: topic,
+                    description: 'Подборка «$topic» в Ноябрьске',
+                  ),
+                ],
           fallbackAsset: AppIcons.storyFallbacks[i],
         ),
       );
     }
-    final map = <String, List<StoryItem>>{};
-    for (final s in list) {
-      final key = s.title.trim().isEmpty ? 'События' : s.title.trim();
-      map.putIfAbsent(key, () => []).add(s);
+
+    // Append any additional custom topics returned by the API.
+    for (final key in extraOrder) {
+      if (usedKeys.contains(key)) continue;
+      final items = byNormalizedTitle[key]!;
+      result.add(_TopicGroup(title: items.first.title.trim(), items: items));
     }
-    return map.entries
-        .map((e) => _TopicGroup(title: e.key, items: e.value))
-        .toList();
+
+    return result;
   }
 
   @override
@@ -72,8 +95,7 @@ class StoriesSection extends StatelessWidget {
           final group = groups[index];
           final cover = group.items.first;
           final width = index == 0 ? 124.0 : 104.0;
-          final useBakedAsset = group.fallbackAsset != null &&
-              (cover.previewUrl == null || cover.previewUrl!.isEmpty);
+          final useBakedAsset = group.fallbackAsset != null;
 
           return InteractiveScale(
             onTap: () => Navigator.of(context, rootNavigator: true).push(
