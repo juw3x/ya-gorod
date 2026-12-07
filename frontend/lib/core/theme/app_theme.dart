@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -176,6 +175,7 @@ class AppIcons {
   static const String logoMy = 'assets/icons/logo_my.svg';
 
   static const String logoYaPng = 'assets/images/logo_ya.png';
+  static const String auroraTopPng = 'assets/images/aurora_top.png';
   static const String logoMaxWhitePng = 'assets/images/logo_max_white.png';
   static const String logoMaxDarkPng = 'assets/images/logo_max_dark.png';
   static const String eventMapBgPng = 'assets/images/event_map_bg.png';
@@ -700,32 +700,9 @@ class PrimaryGradientButton extends StatelessWidget {
   }
 }
 
-class AuroraBackground extends StatefulWidget {
+class AuroraBackground extends StatelessWidget {
   final Widget child;
   const AuroraBackground({super.key, required this.child});
-
-  @override
-  State<AuroraBackground> createState() => _AuroraBackgroundState();
-}
-
-class _AuroraBackgroundState extends State<AuroraBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 18),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -734,114 +711,37 @@ class _AuroraBackgroundState extends State<AuroraBackground>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          IgnorePointer(
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (_, _) => CustomPaint(
-                  painter: _AuroraPainter(_controller.value),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white,
+                    Colors.white,
+                    Colors.transparent,
+                  ],
+                  stops: [0.0, 0.78, 1.0],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset(
+                  AppIcons.auroraTopPng,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
                 ),
               ),
             ),
           ),
-          widget.child,
+          child,
         ],
       ),
     );
   }
-}
-
-class _AuroraPainter extends CustomPainter {
-  final double progress;
-  const _AuroraPainter(this.progress);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final t = progress * 2 * math.pi;
-    final driftX = 10.0 * math.sin(t);
-    final driftY = 6.0 * math.cos(t);
-
-    // Primary Figma diagonal teal-cyan aurora ribbon (36.88° tilt at top-center)
-    canvas.save();
-    canvas.translate(size.width * 0.44 + driftX, 82 + driftY);
-    canvas.rotate(36.88 * math.pi / 180);
-
-    final mainRibbonRect = Rect.fromCenter(
-      center: Offset.zero,
-      width: math.max(size.width * 1.15, 460),
-      height: 230,
-    );
-    final mainRibbonPaint = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42)
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          const Color(0xFF6BC6FF).withValues(alpha: 0.0),
-          const Color(0xFF4BEAD2).withValues(alpha: 0.72),
-          const Color(0xFF72E5D2).withValues(alpha: 0.62),
-          const Color(0xFF327AB9).withValues(alpha: 0.42),
-          const Color(0xFF6305D6).withValues(alpha: 0.0),
-        ],
-        stops: const [0.0, 0.28, 0.50, 0.76, 1.0],
-      ).createShader(mainRibbonRect);
-    canvas.drawOval(mainRibbonRect, mainRibbonPaint);
-
-    // Bright inner cyan core matching Figma mesh center (p11 / p21)
-    final coreRect = Rect.fromCenter(
-      center: const Offset(16, -18),
-      width: math.max(size.width * 0.72, 300),
-      height: 115,
-    );
-    final corePaint = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 32)
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFF4BEAD2).withValues(alpha: 0.68),
-          const Color(0xFF6BC6FF).withValues(alpha: 0.36),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.55, 1.0],
-      ).createShader(coreRect);
-    canvas.drawOval(coreRect, corePaint);
-    canvas.restore();
-
-    // Soft violet-indigo undertone on the lower-left edge of the aurora (p03 / p23)
-    _drawOrb(
-      canvas,
-      center: Offset(size.width * 0.22 - driftX * 0.5, 220 + driftY),
-      rx: math.min(size.width * 0.52, 260),
-      ry: 150,
-      colors: [
-        const Color(0xFF6305D6).withValues(alpha: 0.24),
-        const Color(0xFF2B52A8).withValues(alpha: 0.14),
-        Colors.transparent,
-      ],
-    );
-  }
-
-  void _drawOrb(
-    Canvas canvas, {
-    required Offset center,
-    required double rx,
-    required double ry,
-    required List<Color> colors,
-  }) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(1.0, ry / rx);
-    final paint = Paint()
-      ..shader = RadialGradient(
-        colors: colors,
-        stops: const [0.0, 0.48, 1.0],
-      ).createShader(Rect.fromCircle(center: Offset.zero, radius: rx));
-    canvas.drawCircle(Offset.zero, rx, paint);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _AuroraPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
 
 class TicketClipper extends CustomClipper<Path> {
