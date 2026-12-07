@@ -5,18 +5,27 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
 ![Render](https://img.shields.io/badge/Hosting-Render-46E3B7?logo=render&logoColor=black)
+![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions%20APK-2088FF?logo=githubactions&logoColor=white)
+[![Release](https://img.shields.io/github/v/release/juw3x/ya-gorod?label=Android%20APK&color=3DDC84&logo=android&logoColor=white)](https://github.com/juw3x/ya-gorod/releases/latest)
 
-Городское мобильное приложение и бэкенд для Ноябрьска: афиша мероприятий, городские и официальные новости, сторис, баннеры и форма отправки событий в редакцию.
+Городское мобильное и веб-приложение с бэкендом для Ноябрьска: афиша мероприятий, городские и официальные новости, тематические сторис, баннеры и форма отправки событий в редакцию.
+
+---
+
+## Скачать приложение
+
+Актуальная релизная сборка Android (**`Ya-Gorod.apk`**, `arm64-v8a`) публикуется автоматически в разделе **[GitHub Releases](https://github.com/juw3x/ya-gorod/releases/latest)**.
 
 ---
 
 ## Возможности
 
-* **Афиша города:** группировка событий по датам, возрастные метки, билетные бейджи с ценой, расписание сеансов и периодов, детальная карточка с картой, галереей и покупкой билетов.
-* **Новости:** фильтрация по категориям (`Официальные`, `Городские`), встроенный видеоплеер, проксирование медиаконтента и переход к первоисточнику.
-* **Предложить мероприятие:** форма для организаторов с выбором даты/времени, типа оплаты (`Платно`, `Бесплатно`, `Пригласительный`) и загрузкой файлов.
+* **Афиша города:** группировка событий по датам, категории мероприятий, билетные бейджи с ценой (`от ... ₽`, `Бесплатно`, `По пригласительным`), время сеансов, возрастные метки, детальная карточка с картой, галереей и покупкой билетов.
+* **Тематические сторис:** 6 городских рубрик (**Глава города**, **Выходные**, **Культура**, **Спорт**, **Семья**, **Инфраструктура**) с автоматическим наполнением из живых сторис и городских новостей.
+* **Новости:** фильтрация по категориям (`ОФИЦИАЛЬНЫЕ`, `ГОРОДСКИЕ`), карточки в стиле glassmorphism, встроенный видеоплеер, фотослайдер и проксирование медиаконтента.
+* **Предложить мероприятие:** форма по макету Figma для организаторов с выбором даты/времени, типа оплаты (`Платно`, `Бесплатно`, `Пригласительный`) и загрузкой до 10 файлов (до 20 МБ каждый).
 * **Информационные разделы:** контакты редакции, политика конфиденциальности, обработка персональных данных и условия использования.
-* **Админ-панель:** встроенное управление контентом и модерация заявок на базе FastAPI.
+* **Админ-панель и парсер:** управление контентом, модерация заявок и автоматический парсинг афиши (`rus-noyabrsk.ru`) и Telegram-каналов Ноябрьска.
 
 ---
 
@@ -24,10 +33,11 @@
 
 | Сервис | URL | Назначение |
 | :--- | :--- | :--- |
-| **Production API** | `https://ya-gorod-api.onrender.com` | Базовый URL для мобильного приложения |
+| **Android APK (Releases)** | [GitHub Releases](https://github.com/juw3x/ya-gorod/releases/latest) | Скачивание готового `Ya-Gorod.apk` |
+| **Production API** | `https://ya-gorod-api.onrender.com` | Базовый URL для мобильного и веб-приложения |
 | **Админ-панель** | `https://ya-gorod-api.onrender.com/admin` | Управление афишей, новостями и заявками |
 | **API Docs (Swagger)** | `https://ya-gorod-api.onrender.com/docs` | Интерактивная документация эндпоинтов |
-| **Keep-Alive (Cron)** | `GET /api/news?limit=1` | Запрос раз в 10 мин через `cron-job.org` |
+| **Keep-Alive (Cron)** | `.github/workflows/keep-alive.yml` | Пинг `GET /api/news?limit=1` каждые 10 мин |
 
 > Учётные данные админ-панели хранятся в переменных окружения Render (`Environment`) и не коммитятся в репозиторий.
 
@@ -37,14 +47,14 @@
 
 ```mermaid
 flowchart LR
-    User([Пользователь Android]) --> App[Flutter App<br/>Я-Город]
+    User([Пользователь Android / Web]) --> App[Flutter App<br/>Я-Город]
     Admin([Редактор]) --> AdminUI[Admin Panel<br/>/admin]
-    Cron[cron-job.org<br/>каждые 10 мин] -->|GET /api/news?limit=1| API
+    Cron[GitHub Actions Cron<br/>каждые 10 мин] -->|GET /api/news?limit=1| API
 
     App -->|HTTPS REST / Media Proxy| API[FastAPI + Uvicorn<br/>Render]
     AdminUI --> API
     API -->|SQL| DB[(PostgreSQL<br/>Neon)]
-    API -->|Проксирование медиа| CDN[Внешние медиа / Telegram CDN]
+    API -->|Парсинг и прокси медиа| CDN[rus-noyabrsk.ru / Telegram CDN]
 ```
 
 ---
@@ -53,10 +63,10 @@ flowchart LR
 
 | Слой | Технологии |
 | :--- | :--- |
-| **Mobile** | Flutter, Dart, `go_router`, `cached_network_image`, `video_player`, `url_launcher`, `intl`, `flutter_launcher_icons` |
-| **Backend** | Python, FastAPI, Uvicorn, встроенная админ-панель (`backend/admin.py`), прокси-эндпоинт `/api/proxy` |
+| **Frontend (Mobile & Web)** | Flutter 3.x, Dart 3.x, `go_router`, `flutter_riverpod`, `dio`, `cached_network_image`, `video_player`, `flutter_svg`, `file_picker`, `url_launcher`, `intl` |
+| **Backend** | Python 3.12, FastAPI, Uvicorn, SQLAlchemy, BeautifulSoup4, HTTPX, встроенная админ-панель (`backend/admin.py`), парсер (`backend/parser.py`) |
 | **Database** | PostgreSQL (Neon) |
-| **Infrastructure** | Render (Web Service), `cron-job.org` (keep-alive), GitHub Actions (CI) |
+| **Infrastructure & CI/CD** | Render (API), GitHub Actions (анализ, тесты, кэшированная сборка Android APK, публикация в Releases, Docker-образ Web, Keep-Alive Cron) |
 
 ---
 
@@ -64,30 +74,43 @@ flowchart LR
 
 ```text
 .
-├── assets/
-│   └── icon/                     # Исходники иконок приложения (1024x1024)
-├── backend/                      # FastAPI-сервер и встроенная админ-панель
-│   └── admin.py                  # Роуты и авторизация админки
-├── lib/
-│   ├── core/
-│   │   ├── network/              # api_client.dart (работа с API_URL)
-│   │   ├── theme/                # app_theme.dart (AuroraBackground, TicketClipper, логотипы)
-│   │   ├── utils/                # noyabrsk_time.dart, scroll_bus.dart
-│   │   └── widgets/              # main_shell.dart (навигация, нижняя панель, меню)
-│   ├── data/
-│   │   ├── models/               # Модели событий, новостей, сторис и баннеров
-│   │   └── repositories/         # api_repository.dart
-│   ├── features/
-│   │   ├── home/                 # Главный экран, баннеры, сторис, лента афиши
-│   │   ├── event_detail/         # Карточка мероприятия и галерея
-│   │   ├── news/                 # Лента и детальный просмотр новостей
-│   │   ├── propose_event/        # Форма предложения мероприятия
-│   │   ├── static_pages/         # Контакты и правовые документы
-│   │   └── not_found/            # Экран 404
-│   └── main.dart                 # Точка входа и маршрутизация
+├── .github/
+│   └── workflows/
+│       ├── ci-cd.yml             # Анализ, тесты, сборка APK, Releases и Docker Web
+│       └── keep-alive.yml        # Cron-пинг Render API каждые 10 минут
+├── backend/                      # FastAPI-сервер, парсер и админ-панель
+│   ├── main.py                   # REST API и модели БД
+│   ├── admin.py                  # Роуты и авторизация админки
+│   ├── parser.py                 # Парсер афиши rus-noyabrsk.ru и Telegram-каналов
+│   └── requirements.txt          # Python-зависимости
+├── frontend/                     # Flutter-приложение (Android + Web)
+│   ├── android/                  # Конфигурация Gradle и адаптивные иконки Android
+│   ├── assets/                   # Иконки SVG, шрифты OpenSans, ассеты из Figma (Aurora, сторис)
+│   ├── lib/
+│   │   ├── core/
+│   │   │   ├── network/          # api_client.dart (API_URL и прокси медиа)
+│   │   │   ├── router/           # app_router.dart (go_router, вкладки и вложенные роуты)
+│   │   │   ├── theme/            # app_theme.dart (AuroraBackground, TicketClipper, форматы)
+│   │   │   ├── utils/            # noyabrsk_time.dart, scroll_bus.dart
+│   │   │   └── widgets/          # main_shell.dart (шапка, нижнее меню, drawer)
+│   │   ├── data/
+│   │   │   ├── models/           # Модели событий, новостей, сторис и баннеров
+│   │   │   └── repositories/     # api_repository.dart
+│   │   ├── features/
+│   │   │   ├── home/             # Главный экран, сторис, баннеры, лента афиши
+│   │   │   ├── event_detail/     # Детальная карточка мероприятия, карта и билеты
+│   │   │   ├── news/             # Лента новостей (glassmorphism) и экран статьи
+│   │   │   ├── propose_event/    # Форма предложения мероприятия
+│   │   │   ├── static_pages/     # Контакты и правовые документы
+│   │   │   └── not_found/        # Экран 404
+│   │   └── main.dart             # Точка входа
+│   ├── test/                     # Unit- и widget-тесты
+│   ├── web/                      # Web-манифест и иконки
+│   └── pubspec.yaml              # Зависимости Flutter
 ├── .env.example                  # Шаблон переменных окружения
-├── flutter_launcher_icons.yaml   # Конфигурация генерации иконок Android
-└── pubspec.yaml                  # Зависимости Flutter
+├── CONTRIBUTING.md               # Правила разработки и внесения изменений
+├── docker-compose.yml            # Локальный запуск сервисов через Docker
+└── README.md
 ```
 
 ---
@@ -95,8 +118,6 @@ flowchart LR
 ## Быстрый старт
 
 ### 1. Переменные окружения
-
-Скопируй шаблон и заполни реальные значения (файл `.env` добавлен в `.gitignore`):
 
 ```bash
 cp .env.example .env
@@ -112,39 +133,44 @@ pip install -r requirements.txt
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### 3. Запуск мобильного приложения (Flutter)
+### 3. Быстрый просмотр приложения в браузере (Hot Restart)
 
 ```bash
+cd frontend
 flutter pub get
-flutter run --dart-define=API_URL=[https://ya-gorod-api.onrender.com](https://ya-gorod-api.onrender.com)
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8085 \
+  --dart-define=API_URL=https://ya-gorod-api.onrender.com
 ```
 
-### 4. Сборка релизного Android APK
+Откройте `http://localhost:8085` в Chrome и включите мобильный режим в DevTools (`F12` -> `Ctrl+Shift+M`, `440×956`).
+
+### 4. Сборка релизного Android APK (`arm64-v8a`)
 
 ```bash
-flutter analyze
-flutter build apk --release --dart-define=API_URL=[https://ya-gorod-api.onrender.com](https://ya-gorod-api.onrender.com)
+cd frontend
+flutter analyze --no-fatal-infos
+flutter test
+flutter build apk --release --target-platform android-arm64 \
+  --dart-define=API_URL=https://ya-gorod-api.onrender.com
 ```
 
 Готовый файл создаётся по пути:
-`build/app/outputs/flutter-apk/app-release.apk`
+`frontend/build/app/outputs/flutter-apk/app-release.apk`
 
 ---
 
-## Обновление иконки приложения
+## CI/CD и публикация релизов
 
-После замены файлов в `assets/icon/` перегенерируй Android-ресурсы:
-
-```bash
-dart run flutter_launcher_icons
-```
+* При каждом пуше в `main` GitHub Actions (`ci-cd.yml`) запускает проверку бэкенда, `flutter analyze`, `flutter test`, кэшированную сборку `Ya-Gorod.apk` и сборку Web Docker-образа.
+* Чтобы автоматически выпустить новый релиз с прикреплённым `Ya-Gorod.apk` в **GitHub Releases**, достаточно запушить тег формата `vX.Y.Z`:
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+* Поддержание активности бесплатного Render/Neon обеспечивает [keep-alive.yml](.github/workflows/keep-alive.yml) каждые 10 минут.
 
 ---
 
-## Деплой и поддержание активности
+## Участие в разработке
 
-* Бэкенд разворачивается на **Render** с переменными окружения из `.env.example`.
-* На бесплатном тарифе Render и Neon переходят в спящий режим при простое. Для поддержания активности настроена задача в `cron-job.org`:
-  * **Метод:** `GET`
-  * **URL:** `https://ya-gorod-api.onrender.com/api/news?limit=1`
-  * **Интервал:** каждые 10 минут (таймаут 30 сек)
+Правила работы с ветками, коммитами и проверками описаны в **[CONTRIBUTING.md](CONTRIBUTING.md)**.
