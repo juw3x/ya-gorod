@@ -367,6 +367,7 @@ async def run_parse_cycle(db: Session, EventDB, NewsDB) -> Dict[str, int]:
             exists.is_free = is_free
             if min_price is not None:
                 exists.min_price = min_price
+            exists.schedule_type = "single"
             exists.period_start = date_iso
             exists.period_end = date_iso
             exists.sessions = [{"date": date_iso, "startTime": start_time, "endTime": "23:59"}]
@@ -384,7 +385,7 @@ async def run_parse_cycle(db: Session, EventDB, NewsDB) -> Dict[str, int]:
             gallery_urls=[],
             is_free=is_free,
             min_price=min_price,
-            schedule_type="period",
+            schedule_type="single",
             period_start=date_iso,
             period_end=date_iso,
             sessions=[{"date": date_iso, "startTime": start_time, "endTime": "23:59"}],

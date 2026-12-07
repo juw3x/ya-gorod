@@ -104,14 +104,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final newsFuture = ApiRepository.fetchNews(
         category: NewsCategory.all,
         offset: 0,
-        limit: 60,
+        limit: 80,
       ).then<NewsPage?>((value) => value).catchError((_) => null);
 
       final data = await homeFuture;
       final newsPage = await newsFuture;
       if (!mounted) return;
 
-      final newsAsStories = (newsPage?.items ?? const <NewsItem>[])
+      final newsList = [...(newsPage?.items ?? const <NewsItem>[])];
+      newsList.sort((a, b) {
+        final aHasMedia = (a.coverUrl != null && a.coverUrl!.isNotEmpty) ||
+            (a.videoUrl != null && a.videoUrl!.isNotEmpty);
+        final bHasMedia = (b.coverUrl != null && b.coverUrl!.isNotEmpty) ||
+            (b.videoUrl != null && b.videoUrl!.isNotEmpty);
+        if (aHasMedia == bHasMedia) return 0;
+        return aHasMedia ? -1 : 1;
+      });
+
+      final newsAsStories = newsList
           .map(
             (n) => StoryItem(
               id: 'news_${n.id}',
@@ -150,9 +160,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final entries = <_AfishaEntry>[];
 
     for (final event in events) {
-      if (event.scheduleType == ScheduleType.period &&
+      final isMultiDayPeriod = event.scheduleType == ScheduleType.period &&
           event.periodStart != null &&
-          event.periodEnd != null) {
+          event.periodEnd != null &&
+          NoyabrskTime.dateOnly(event.periodStart!) !=
+              NoyabrskTime.dateOnly(event.periodEnd!);
+
+      if (isMultiDayPeriod) {
         final start = NoyabrskTime.dateOnly(event.periodStart!);
         final end = NoyabrskTime.dateOnly(event.periodEnd!);
         if (today.isAfter(end)) continue;
@@ -164,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           event: event,
           periodRangeLabel: rangeLabel,
         ));
-      } else {
+      } else if (event.sessions.isNotEmpty) {
         for (final session in event.sessions) {
           if (session.isCompleted(now)) continue;
           final validEnd = session.endTime != null &&
@@ -181,6 +195,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             timeLabel: timeLabel,
           ));
         }
+      } else if (event.periodStart != null) {
+        final start = NoyabrskTime.dateOnly(event.periodStart!);
+        if (today.isAfter(start)) continue;
+        entries.add(_AfishaEntry(
+          groupDate: start,
+          event: event,
+        ));
       }
     }
 
