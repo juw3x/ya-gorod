@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   REGISTRY: ghcr.io
 
@@ -36,13 +40,19 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Cache Pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('frontend/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
   build-android:
     name: Build Android APK
-    needs: frontend-analyze-and-test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,13 +63,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+      - name: Cache Pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('frontend/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
       - run: flutter pub get
       - run: |
-          flutter build apk --release --dart-define=API_URL=https://ya-gorod-api.onrender.com
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --dart-define=API_URL=https://ya-gorod-api.onrender.com
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Ya-Gorod.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -94,6 +117,8 @@ jobs:
           build-args: |
             API_URL=https://ya-gorod-api.onrender.com
           push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: |
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.image }}:latest
             ${{ env.REGISTRY }}/${{ steps.meta.outputs.image }}:${{ github.sha }}
