@@ -73,7 +73,7 @@ flowchart LR
 ## Структура проекта
 
 ```text
-.
+ya-gorod
 ├── .github/
 │   └── workflows/
 │       ├── ci-cd.yml             # Анализ, тесты, сборка APK, Releases и Docker Web
