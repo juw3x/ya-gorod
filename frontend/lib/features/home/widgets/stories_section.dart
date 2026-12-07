@@ -302,17 +302,62 @@ class _StoryViewerState extends State<_StoryViewer> {
                             size: 48,
                           ),
                         )
-                      : widget.fallbackAsset != null
-                          ? Image.asset(
-                              widget.fallbackAsset!,
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                            )
-                          : const Icon(
-                              Icons.auto_awesome,
-                              color: Colors.white54,
-                              size: 48,
+                      : AuroraBackground(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 28),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceIce.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.28),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.badgeDark,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        widget.topicTitle.toUpperCase(),
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          color: AppColors.accentCyan,
+                                          fontSize: 10,
+                                          letterSpacing: 0.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      story.title,
+                                      style: const TextStyle(
+                                        fontFamily: AppTypography.fontFamily,
+                                        color: Colors.white,
+                                        fontSize: 22,
+                                        height: 1.28,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
+                          ),
+                        ),
             ),
             if (!_isExpanded)
               Row(

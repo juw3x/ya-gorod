@@ -51,10 +51,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   String _headerDateBadge(EventModel event) {
-    if (event.scheduleType == ScheduleType.period &&
-        event.periodStart != null) {
-      return DateFormat('d MMMM', 'ru').format(event.periodStart!).toUpperCase();
-    }
     if (event.sessions.isNotEmpty) {
       final s = event.sessions.first;
       return AppFormatters.formatDateWithMonthUpper(
@@ -62,24 +58,38 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         timeStr: s.startTime ?? '',
       ).replaceAll(RegExp(r',\s*$'), '');
     }
+    if (event.scheduleType == ScheduleType.period &&
+        event.periodStart != null) {
+      return DateFormat('d MMMM', 'ru').format(event.periodStart!).toUpperCase();
+    }
     return '';
   }
 
   String _detailsScheduleText(EventModel event) {
-    if (event.scheduleType == ScheduleType.period &&
+    final isMultiDayPeriod = event.scheduleType == ScheduleType.period &&
         event.periodStart != null &&
-        event.periodEnd != null) {
+        event.periodEnd != null &&
+        NoyabrskTime.dateOnly(event.periodStart!) !=
+            NoyabrskTime.dateOnly(event.periodEnd!);
+
+    if (isMultiDayPeriod) {
       return '${NoyabrskTime.formatAfishaDate(event.periodStart!)} — '
           '${NoyabrskTime.formatAfishaDate(event.periodEnd!)}';
     }
-    if (event.sessions.isEmpty) return 'Дата уточняется';
+    if (event.sessions.isEmpty) {
+      if (event.periodStart != null) {
+        return NoyabrskTime.formatAfishaDate(event.periodStart!);
+      }
+      return 'Дата уточняется';
+    }
     return event.sessions.map((s) {
       final dayMonth = DateFormat('d MMMM', 'ru').format(s.date);
+      final validEnd = s.endTime != null &&
+          s.endTime!.trim().isNotEmpty &&
+          s.endTime!.trim() != '23:59';
       final time = s.startTime == null
           ? ''
-          : (s.endTime != null
-              ? ', ${s.startTime} — ${s.endTime}'
-              : ', ${s.startTime}');
+          : (validEnd ? ', ${s.startTime} — ${s.endTime}' : ', ${s.startTime}');
       return '$dayMonth$time';
     }).join('\n');
   }

@@ -225,7 +225,8 @@ class AppFormatters {
     final iso = DateTime.tryParse(normalizedIso);
     if (iso != null) return formatDateWithMonthUpper(iso);
     final dotMatch = RegExp(
-      r'^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?:[,\s]+(\d{1,2}:\d{2}))?$',
+      r'^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?:[,\s]+(?:в\s+)?(\d{1,2}:\d{2}))?$',
+      caseSensitive: false,
     ).firstMatch(s);
     if (dotMatch != null) {
       final day = int.parse(dotMatch.group(1)!);
