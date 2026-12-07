@@ -213,11 +213,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final contentWidgets = <Widget>[
-      const SizedBox(height: 8),
+      const SizedBox(height: 12),
       StoriesSection(stories: _stories),
-      const SizedBox(height: 16),
+      const SizedBox(height: 20),
       if (_banners.isNotEmpty) BannerSlider(banners: _banners),
-      const SizedBox(height: 24),
+      const SizedBox(height: 28),
       ResponsiveContainer(
         child: Row(
           key: _afishaKey,
@@ -235,6 +235,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 14),
     ];
+
+    if (grouped.isEmpty) {
+      contentWidgets.add(
+        ResponsiveContainer(
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceIce.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.25),
+                width: 1,
+              ),
+            ),
+            child: const Text(
+              'Ближайших мероприятий пока нет',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                color: Colors.white,
+                fontSize: 14,
+                height: 20 / 14,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     var renderedCards = 0;
     var adIndex = 0;
@@ -324,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Container(
-          height: 32,
+          height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -338,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 style: const TextStyle(
                   fontFamily: AppTypography.fontFamily,
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                   height: 1.0,
                 ),
@@ -354,18 +383,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       fontFamily: AppTypography.fontFamily,
                       color: Colors.white,
                       fontSize: 8,
+                      letterSpacing: 0.4,
                       fontWeight: FontWeight.w700,
-                      height: 1.1,
+                      height: 11 / 8,
                     ),
                   ),
                   Text(
                     weekday,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontFamily: AppTypography.fontFamily,
-                      color: Colors.white.withValues(alpha: 0.72),
+                      color: Colors.white,
                       fontSize: 8,
+                      letterSpacing: 0.4,
                       fontWeight: FontWeight.w400,
-                      height: 1.1,
+                      height: 11 / 8,
                     ),
                   ),
                 ],
