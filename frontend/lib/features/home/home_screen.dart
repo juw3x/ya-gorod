@@ -544,23 +544,29 @@ class _EventCard extends StatelessWidget {
                         height: 20,
                         child: Row(
                           children: [
-                            Container(
-                              height: 20,
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              decoration: BoxDecoration(
-                                color: AppColors.badgeDark,
-                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                categoryLabel,
-                                style: const TextStyle(
-                                  fontFamily: AppTypography.fontFamily,
-                                  color: AppColors.accentCyan,
-                                  fontSize: 8,
-                                  height: 12 / 8,
-                                  letterSpacing: 0.4,
-                                  fontWeight: FontWeight.w400,
+                            Flexible(
+                              child: Container(
+                                height: 20,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isDesktop ? 8 : 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.badgeDark,
+                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  categoryLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    color: AppColors.accentCyan,
+                                    fontSize: 8,
+                                    height: 12 / 8,
+                                    letterSpacing: 0.4,
+                                    fontWeight: FontWeight.w400,
+                                  ),
                                 ),
                               ),
                             ),
@@ -570,13 +576,16 @@ class _EventCard extends StatelessWidget {
                                 clipper: const TicketClipper.small(),
                                 child: Container(
                                   height: 20,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isDesktop ? 10 : 8,
+                                  ),
                                   color: AppColors.ticketBlue,
                                   alignment: Alignment.center,
                                   child: Text(
                                     priceText.startsWith('от ')
                                         ? priceText
                                         : priceText.toUpperCase(),
+                                    maxLines: 1,
                                     style: const TextStyle(
                                       fontFamily: AppTypography.fontFamily,
                                       color: AppColors.textDark,
@@ -589,42 +598,38 @@ class _EventCard extends StatelessWidget {
                               ),
                             const Spacer(),
                             if (timeText != null && timeText.isNotEmpty) ...[
-                              Flexible(
-                                child: Container(
-                                  height: 20,
-                                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                    border: Border.all(
-                                      color: AppColors.timeBorder,
-                                      width: 1,
+                              const SizedBox(width: 4),
+                              Container(
+                                height: 20,
+                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                  border: Border.all(
+                                    color: AppColors.timeBorder,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppSvgIcon(
+                                      AppIcons.clock,
+                                      size: 11,
+                                      color: AppColors.textDark,
                                     ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const AppSvgIcon(
-                                        AppIcons.clock,
-                                        size: 12,
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      timeText,
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        fontFamily: AppTypography.fontFamily,
                                         color: AppColors.textDark,
+                                        fontSize: 10,
+                                        height: 14 / 10,
+                                        fontWeight: FontWeight.w400,
                                       ),
-                                      const SizedBox(width: 5),
-                                      Flexible(
-                                        child: Text(
-                                          timeText,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontFamily: AppTypography.fontFamily,
-                                            color: AppColors.textDark,
-                                            fontSize: 10,
-                                            height: 14 / 10,
-                                            fontWeight: FontWeight.w400,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 4),
