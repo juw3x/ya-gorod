@@ -83,7 +83,7 @@ jobs:
       - run: flutter pub get
       - run: |
           flutter build apk --release \
-            --target-platform android-arm64 \
+            --target-platform android-arm64,android-x64 \
             --dart-define=API_URL=https://ya-gorod-api.onrender.com
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Ya-Gorod.apk
       - name: Upload APK artifact
