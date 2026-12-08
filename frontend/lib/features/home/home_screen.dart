@@ -392,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (isDesktop) {
       contentWidgets.add(const DesktopFooter());
     } else {
-      contentWidgets.add(const SizedBox(height: 108));
+      contentWidgets.add(const SizedBox(height: 20));
     }
 
     return RefreshIndicator(

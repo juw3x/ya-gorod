@@ -762,7 +762,10 @@ class NewsDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: ListView(
-        padding: EdgeInsets.only(top: 6, bottom: isDesktop ? 0 : 112),
+        padding: EdgeInsets.only(
+          top: 6,
+          bottom: isDesktop ? 0 : MediaQuery.paddingOf(context).bottom + 20,
+        ),
         children: [
           ResponsiveContainer(
             child: Align(
