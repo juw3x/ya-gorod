@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -153,7 +154,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: ListView(
-        padding: EdgeInsets.only(top: 6, bottom: isDesktop ? 0 : 112),
+        padding: EdgeInsets.only(
+          top: 6,
+          bottom: isDesktop ? 0 : MediaQuery.paddingOf(context).bottom + 20,
+        ),
         children: [
           ResponsiveContainer(
             child: Align(
@@ -174,12 +178,42 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(24),
                     ),
-                    child: CachedNetworkImage(
-                      imageUrl: event.coverUrl!,
-                      height: isDesktop ? 420 : 360,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: isDesktop ? 280 : 220,
+                        maxHeight: isDesktop ? 520 : 480,
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: ImageFiltered(
+                              imageFilter: ImageFilter.blur(
+                                sigmaX: 18,
+                                sigmaY: 18,
+                              ),
+                              child: ColorFiltered(
+                                colorFilter: ColorFilter.mode(
+                                  AppColors.bgDark.withValues(alpha: 0.45),
+                                  BlendMode.darken,
+                                ),
+                                child: CachedNetworkImage(
+                                  imageUrl: event.coverUrl!,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, _, _) =>
+                                      Container(color: AppColors.bgDark),
+                                ),
+                              ),
+                            ),
+                          ),
+                          CachedNetworkImage(
+                            imageUrl: event.coverUrl!,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                            errorWidget: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 Container(

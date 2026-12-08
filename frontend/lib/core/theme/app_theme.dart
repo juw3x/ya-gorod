@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 class AppBreakpoints {
   static const double desktop = 900;
@@ -57,15 +57,33 @@ class AppColors {
   );
 
   static const RadialGradient primaryButtonGradient = RadialGradient(
-    center: Alignment(0.0, 1.35),
-    radius: 1.45,
+    center: Alignment(0.0, 1.15),
+    radius: 1.55,
+    transform: _WideButtonGradientTransform(),
     colors: [
       Color(0xFF18F0FF),
-      Color(0xFF14DEFB),
+      Color(0xFF12D5FA),
+      Color(0xFF069CEF),
       Color(0xFF007EE6),
     ],
-    stops: [0.0, 0.10, 1.0],
+    stops: [0.0, 0.18, 0.55, 1.0],
   );
+}
+
+class _WideButtonGradientTransform extends GradientTransform {
+  const _WideButtonGradientTransform();
+
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    if (bounds.height <= 0 || bounds.width <= 0) return null;
+    final scaleX = (bounds.width / bounds.height) * 0.55;
+    if (scaleX <= 1.0) return null;
+    final cx = bounds.center.dx;
+    final cy = bounds.bottom;
+    return Matrix4.translationValues(cx, cy, 0.0) *
+        Matrix4.diagonal3Values(scaleX, 1.0, 1.0) *
+        Matrix4.translationValues(-cx, -cy, 0.0);
+  }
 }
 
 class AppTypography {
