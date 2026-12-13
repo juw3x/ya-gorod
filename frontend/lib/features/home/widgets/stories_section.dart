@@ -56,8 +56,24 @@ class StoriesSection extends StatelessWidget {
 
   List<_TopicGroup> _buildGroups(List<StoryItem> list) {
     final buckets = List.generate(_defaultTopics.length, (_) => <StoryItem>[]);
+    final seenIds = <String>{};
+    final seenMedia = <String>{};
+    final seenText = <String>{};
 
     for (final s in list) {
+      final idKey = s.id.replaceFirst(RegExp(r'^news_'), '').trim();
+      final mediaKey = (s.mediaUrl ?? s.previewUrl ?? '').trim();
+      final rawText = (s.description ?? s.title).trim().toLowerCase();
+      final textKey = rawText.length > 60 ? rawText.substring(0, 60) : rawText;
+
+      if (idKey.isNotEmpty && seenIds.contains(idKey)) continue;
+      if (mediaKey.isNotEmpty && seenMedia.contains(mediaKey)) continue;
+      if (textKey.isNotEmpty && seenText.contains(textKey)) continue;
+
+      if (idKey.isNotEmpty) seenIds.add(idKey);
+      if (mediaKey.isNotEmpty) seenMedia.add(mediaKey);
+      if (textKey.isNotEmpty) seenText.add(textKey);
+
       final bucketIndex = _classifyStoryTopic(s);
       if (buckets[bucketIndex].length < 12) {
         buckets[bucketIndex].add(s);

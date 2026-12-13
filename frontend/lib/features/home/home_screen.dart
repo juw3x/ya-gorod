@@ -136,8 +136,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           )
           .toList();
 
+      final seenIds = <String>{};
+      final seenMedia = <String>{};
+      final seenText = <String>{};
+      final mergedStories = <StoryItem>[];
+
+      void addUniqueStory(StoryItem s, {String? rawId}) {
+        final idKey = (rawId ?? s.id).replaceFirst(RegExp(r'^news_'), '').trim();
+        final mediaKey = (s.mediaUrl ?? s.previewUrl ?? '').trim();
+        final rawText = (s.description ?? s.title).trim().toLowerCase();
+        final textKey = rawText.length > 60 ? rawText.substring(0, 60) : rawText;
+
+        if (idKey.isNotEmpty && seenIds.contains(idKey)) return;
+        if (mediaKey.isNotEmpty && seenMedia.contains(mediaKey)) return;
+        if (textKey.isNotEmpty && seenText.contains(textKey)) return;
+
+        if (idKey.isNotEmpty) seenIds.add(idKey);
+        if (mediaKey.isNotEmpty) seenMedia.add(mediaKey);
+        if (textKey.isNotEmpty) seenText.add(textKey);
+        mergedStories.add(s);
+      }
+
+      for (final s in data.stories) {
+        addUniqueStory(s);
+      }
+      for (final s in newsAsStories) {
+        addUniqueStory(s);
+      }
+
       setState(() {
-        _stories = [...data.stories, ...newsAsStories];
+        _stories = mergedStories;
         _banners = data.banners;
         _allEntries = _buildEntries(data.events);
         if (!silent) _visibleCount = _initialPageSize;
