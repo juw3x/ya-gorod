@@ -253,8 +253,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     final isDesktop = AppBreakpoints.isDesktop(context);
     final displayed = _allEntries.take(_visibleCount).toList();
-    final monthHeader =
-        DateFormat('MMMM yyyy', 'ru').format(NoyabrskTime.now()).toUpperCase();
+    final now = NoyabrskTime.now();
+    const nominativeMonths = [
+      'ЯНВАРЬ',
+      'ФЕВРАЛЬ',
+      'МАРТ',
+      'АПРЕЛЬ',
+      'МАЙ',
+      'ИЮНЬ',
+      'ИЮЛЬ',
+      'АВГУСТ',
+      'СЕНТЯБРЬ',
+      'ОКТЯБРЬ',
+      'НОЯБРЬ',
+      'ДЕКАБРЬ',
+    ];
+    final monthHeader = '${nominativeMonths[now.month - 1]} ${now.year}';
 
     final grouped = <DateTime, List<_AfishaEntry>>{};
     for (final e in displayed) {
@@ -391,15 +405,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (isDesktop) {
       contentWidgets.add(const DesktopFooter());
-    } else {
-      contentWidgets.add(const SizedBox(height: 20));
     }
 
     return RefreshIndicator(
       color: AppColors.accentCyan,
       backgroundColor: AppColors.bgDark,
       onRefresh: _loadHome,
-      child: ListView(controller: _scrollController, children: contentWidgets),
+      child: ListView(
+        controller: _scrollController,
+        padding: EdgeInsets.only(
+          bottom: isDesktop ? 0 : MediaQuery.paddingOf(context).bottom + 14,
+        ),
+        children: contentWidgets,
+      ),
     );
   }
 
@@ -481,7 +499,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         child: AspectRatio(
           aspectRatio: 395 / 156,
-          child: Image.asset(asset, fit: BoxFit.cover),
+          child: Image.asset(
+            asset,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
+          ),
         ),
       ),
     );
@@ -525,6 +547,7 @@ class _EventCard extends StatelessWidget {
                       ? CachedNetworkImage(
                           imageUrl: event.coverUrl!,
                           fit: BoxFit.cover,
+                          filterQuality: FilterQuality.high,
                           errorWidget: (_, _, _) => _fallbackPoster(),
                         )
                       : _fallbackPoster(),
@@ -560,59 +583,68 @@ class _EventCard extends StatelessWidget {
                         height: isDesktop ? 26 : 20,
                         child: Row(
                           children: [
-                            Flexible(
-                              child: Container(
-                                height: isDesktop ? 26 : 20,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: isDesktop ? 10 : 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.badgeDark,
-                                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  categoryLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    color: AppColors.accentCyan,
-                                    fontSize: isDesktop ? 10 : 8,
-                                    height: 1.2,
-                                    letterSpacing: 0.4,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: isDesktop ? 8 : 4),
-                            if (priceText != null)
-                              ClipPath(
-                                clipper: const TicketClipper.small(),
-                                child: Container(
-                                  height: isDesktop ? 26 : 20,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: isDesktop ? 12 : 8,
-                                  ),
-                                  color: AppColors.ticketBlue,
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    priceText.startsWith('от ')
-                                        ? priceText
-                                        : priceText.toUpperCase(),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontFamily: AppTypography.fontFamily,
-                                      color: AppColors.textDark,
-                                      fontSize: isDesktop ? 10 : 8,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Container(
+                                      height: isDesktop ? 26 : 20,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: isDesktop ? 10 : 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.badgeDark,
+                                        borderRadius: BorderRadius.circular(
+                                          AppSpacing.radiusSm,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        categoryLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        softWrap: false,
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          color: AppColors.accentCyan,
+                                          fontSize: isDesktop ? 10 : 8,
+                                          height: 1.2,
+                                          letterSpacing: 0.3,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  if (priceText != null) ...[
+                                    SizedBox(width: isDesktop ? 8 : 4),
+                                    ClipPath(
+                                      clipper: const TicketClipper.small(),
+                                      child: Container(
+                                        height: isDesktop ? 26 : 20,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: isDesktop ? 12 : 7,
+                                        ),
+                                        color: AppColors.ticketBlue,
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          priceText.startsWith('от ')
+                                              ? priceText
+                                              : priceText.toUpperCase(),
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontFamily: AppTypography.fontFamily,
+                                            color: AppColors.textDark,
+                                            fontSize: isDesktop ? 10 : 8,
+                                            height: 1.2,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                            const Spacer(),
+                            ),
                             if (timeText != null && timeText.isNotEmpty) ...[
                               SizedBox(width: isDesktop ? 8 : 4),
                               Container(
@@ -650,8 +682,8 @@ class _EventCard extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              SizedBox(width: isDesktop ? 8 : 4),
                             ],
+                            SizedBox(width: isDesktop ? 8 : 4),
                             Container(
                               height: isDesktop ? 26 : 20,
                               padding: EdgeInsets.symmetric(

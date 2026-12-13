@@ -118,6 +118,7 @@ class _BannerSliderState extends State<BannerSlider> {
                             CachedNetworkImage(
                               imageUrl: banner.imageUrl!,
                               fit: BoxFit.cover,
+                              filterQuality: FilterQuality.high,
                               errorWidget: (_, _, _) => const SizedBox.shrink(),
                             ),
                           DecoratedBox(

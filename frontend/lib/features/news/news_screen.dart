@@ -116,7 +116,10 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
       onRefresh: () => _fetchNews(reset: true),
       child: ListView(
         controller: _scrollController,
-        padding: EdgeInsets.only(top: 10, bottom: isDesktop ? 0 : 108),
+        padding: EdgeInsets.only(
+          top: 10,
+          bottom: isDesktop ? 0 : MediaQuery.paddingOf(context).bottom + 14,
+        ),
         children: [
           ResponsiveContainer(
             child: Column(
@@ -290,20 +293,20 @@ class _NewsScreenState extends State<NewsScreen> with WidgetsBindingObserver {
             alignment: Alignment.center,
             children: [
               Positioned(
-                bottom: -18,
+                bottom: -19,
                 child: AnimatedOpacity(
                   opacity: isSelected ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   child: ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 9),
                     child: Container(
-                      width: 72,
-                      height: 26,
+                      width: 68,
+                      height: 24,
                       decoration: BoxDecoration(
-                        color: AppColors.accentCyan.withValues(alpha: 0.65),
+                        color: AppColors.accentCyan.withValues(alpha: 0.48),
                         borderRadius: const BorderRadius.all(
-                          Radius.elliptical(72, 26),
+                          Radius.elliptical(68, 24),
                         ),
                       ),
                     ),
@@ -564,6 +567,7 @@ class _NewsCard extends StatelessWidget {
                       height: isDesktop ? 200 : 156,
                       width: double.infinity,
                       fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
                       errorWidget: (_, _, _) => isDesktop
                           ? _desktopNewsPlaceholder(mediaRadius)
                           : const SizedBox.shrink(),
@@ -890,6 +894,7 @@ class NewsDetailScreen extends StatelessWidget {
                             height: isDesktop ? 360 : 205,
                             width: double.infinity,
                             fit: BoxFit.cover,
+                            filterQuality: FilterQuality.high,
                             errorWidget: (_, _, _) => const SizedBox.shrink(),
                           ),
                         ),

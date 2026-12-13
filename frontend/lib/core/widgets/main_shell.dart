@@ -24,6 +24,7 @@ class YaLogoBadge extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
         ),
       ),
     );
@@ -580,17 +581,17 @@ class AppDrawer extends StatelessWidget {
             children: [
               if (selected)
                 Positioned(
-                  left: 36,
-                  right: 36,
-                  bottom: -11,
-                  height: 22,
+                  left: 68,
+                  right: 68,
+                  bottom: -18,
+                  height: 20,
                   child: ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 18.1, sigmaY: 18.1),
-                    child: const DecoratedBox(
+                    imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 11),
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.accentCyan,
-                        borderRadius: BorderRadius.all(
-                          Radius.elliptical(305, 22),
+                        color: AppColors.accentCyan.withValues(alpha: 0.45),
+                        borderRadius: const BorderRadius.all(
+                          Radius.elliptical(180, 20),
                         ),
                       ),
                     ),

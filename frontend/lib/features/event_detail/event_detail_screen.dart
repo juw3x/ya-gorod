@@ -210,6 +210,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             imageUrl: event.coverUrl!,
                             width: double.infinity,
                             fit: BoxFit.contain,
+                            filterQuality: FilterQuality.high,
                             errorWidget: (_, _, _) => const SizedBox.shrink(),
                           ),
                         ],
