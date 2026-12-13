@@ -12,6 +12,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from media import proxy_url
+
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "yagorod2026")
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", secrets.token_hex(32))
@@ -237,6 +239,10 @@ def _base_styles() -> str:
     .btn-danger {
       background: #fee2e2;
       color: var(--danger);
+    }
+    .btn-success {
+      background: #d1fae5;
+      color: #065f46;
     }
     .btn-sm {
       padding: 6px 11px;
@@ -544,13 +550,16 @@ def create_admin_router(
         events_count = db.query(EventDB).count()
         news_count = db.query(NewsDB).count()
         stories_count = db.query(StoryDB).count()
+        auto_stories_count = (
+            db.query(NewsDB).filter(NewsDB.cover_url.isnot(None)).limit(6).count()
+        )
         banners_count = db.query(BannerDB).count()
         proposals_count = db.query(ProposalDB).count()
 
         tabs_meta = [
             ("events", "Афиша", events_count),
             ("news", "Новости", news_count),
-            ("stories", "Сторисы", stories_count),
+            ("stories", "Сторисы", stories_count + auto_stories_count),
             ("banners", "Баннеры", banners_count),
             ("proposals", "Заявки", proposals_count),
         ]
@@ -563,13 +572,17 @@ def create_admin_router(
 
         section_html = ""
         if active_tab == "events":
-            events = db.query(EventDB).order_by(EventDB.updated_at.desc()).limit(100).all()
+            eq = db.query(EventDB)
+            if q.strip():
+                like = f"%{q.strip()}%"
+                eq = eq.filter(EventDB.title.ilike(like) | EventDB.venue_name.ilike(like))
+            events = eq.order_by(EventDB.updated_at.desc()).limit(100).all()
             cat_options = "".join(f'<option value="{_esc(c)}">{_esc(c)}</option>' for c in EVENT_CATEGORIES)
             age_options = "".join(f'<option value="{_esc(a)}">{_esc(a)}</option>' for a in AGE_RATINGS)
             rows = []
             for e in events:
                 thumb = (
-                    f'<img class="thumb" src="{_esc(e.cover_url)}" alt="">'
+                    f'<img class="thumb" src="{_esc(proxy_url(e.cover_url))}" alt="">'
                     if e.cover_url
                     else '<div class="thumb"></div>'
                 )
@@ -580,8 +593,11 @@ def create_admin_router(
                     f"<td><strong>{_esc(e.title)}</strong><div class='subtext'>{_esc(e.venue_name)} · {_esc(e.venue_address)}</div></td>"
                     f"<td><span class='pill'>{_esc(e.category)}</span> <span class='pill pill-dark'>{_esc(e.age_rating)}</span></td>"
                     f"<td>{_esc(price_label)}</td>"
-                    f"<td><form method='post' action='/admin/events/{_esc(e.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form></td>"
+                    f"<td><div class='actions'>"
+                    f"<a class='btn btn-outline btn-sm' href='/admin/events/{_esc(e.id)}/edit'>Редактировать</a>"
+                    f"<form method='post' action='/admin/events/{_esc(e.id)}/delete' style='margin:0'>"
+                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form>"
+                    f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
@@ -615,7 +631,14 @@ def create_admin_router(
               </details>
             </div>
             <div class="card">
-              <div class="card-header"><h2>Список мероприятий ({events_count})</h2></div>
+              <div class="card-header">
+                <h2>Список мероприятий ({len(events)} из {events_count})</h2>
+                <form class="filters" method="get" action="/admin">
+                  <input type="hidden" name="tab" value="events">
+                  <input type="text" name="q" value="{_esc(q)}" placeholder="Поиск по названию или площадке..." style="width:260px">
+                  <button class="btn btn-outline" type="submit">Найти</button>
+                </form>
+              </div>
               {table_body}
             </div>
             """
@@ -632,7 +655,7 @@ def create_admin_router(
             rows = []
             for n in news_items:
                 thumb = (
-                    f'<img class="thumb" src="{_esc(n.cover_url)}" alt="">'
+                    f'<img class="thumb" src="{_esc(proxy_url(n.cover_url))}" alt="">'
                     if n.cover_url
                     else '<div class="thumb"></div>'
                 )
@@ -709,10 +732,17 @@ def create_admin_router(
 
         elif active_tab == "stories":
             stories = db.query(StoryDB).all()
+            auto_news = (
+                db.query(NewsDB)
+                .filter(NewsDB.cover_url.isnot(None))
+                .order_by(NewsDB.updated_at.desc())
+                .limit(6)
+                .all()
+            )
             rows = []
             for s in stories:
                 thumb = (
-                    f'<img class="thumb" src="{_esc(s.preview_url)}" alt="">'
+                    f'<img class="thumb" src="{_esc(proxy_url(s.preview_url))}" alt="">'
                     if s.preview_url
                     else '<div class="thumb"></div>'
                 )
@@ -722,8 +752,11 @@ def create_admin_router(
                     f"<td>{thumb}</td>"
                     f"<td><strong>{_esc(s.title)}</strong><div class='subtext'>{_esc((s.description or '')[:100])}</div></td>"
                     f"<td>{kind}</td>"
-                    f"<td><form method='post' action='/admin/stories/{_esc(s.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form></td>"
+                    f"<td><div class='actions'>"
+                    f"<a class='btn btn-outline btn-sm' href='/admin/stories/{_esc(s.id)}/edit'>Редактировать</a>"
+                    f"<form method='post' action='/admin/stories/{_esc(s.id)}/delete' style='margin:0'>"
+                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form>"
+                    f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
@@ -731,27 +764,59 @@ def create_admin_router(
                 f"<th>Превью</th><th>Заголовок</th><th>Формат</th><th>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
-                else "<div class='empty'>Ручных сторисов нет (автоматические подтягиваются из новостей)</div>"
+                else "<div class='empty'>Ручных сторисов пока нет — добавьте свой выше или управляйте автоматическими ниже</div>"
+            )
+            auto_rows = []
+            for n in auto_news:
+                thumb = (
+                    f'<img class="thumb" src="{_esc(proxy_url(n.cover_url))}" alt="">'
+                    if n.cover_url
+                    else '<div class="thumb"></div>'
+                )
+                kind = '<span class="pill pill-official">Видео</span>' if n.video_url else '<span class="pill">Фото</span>'
+                auto_rows.append(
+                    f"<tr>"
+                    f"<td>{thumb}</td>"
+                    f"<td><strong>{_esc(n.title)}</strong><div class='subtext'>{_esc(n.published_at_label)}</div></td>"
+                    f"<td>{kind}</td>"
+                    f"<td><a class='btn btn-outline btn-sm' href='/admin/news/{_esc(n.id)}/edit'>Редактировать новость</a></td>"
+                    f"</tr>"
+                )
+            auto_table = (
+                f"<div class='table-wrap'><table><thead><tr>"
+                f"<th>Превью</th><th>Заголовок</th><th>Формат</th><th>Действия</th>"
+                f"</tr></thead><tbody>{''.join(auto_rows)}</tbody></table></div>"
+                if auto_rows
+                else "<div class='empty'>Автоматических сторисов пока нет</div>"
             )
             section_html = f"""
             <div class="card">
-              <div class="card-header"><h2>Добавить сторис</h2></div>
-              <form method="post" action="/admin/stories" enctype="multipart/form-data">
-                <div class="form-grid">
-                  <div class="field"><label>Заголовок *</label><input type="text" name="title" required></div>
-                  <div class="field"><label>URL превью</label><input type="url" name="preview_url" placeholder="https://..."></div>
-                  <div class="field"><label>Или загрузить превью</label><input type="file" name="preview_file" accept="image/*"></div>
-                  <div class="field"><label>URL медиа</label><input type="url" name="media_url" placeholder="https://..."></div>
-                  <div class="field"><label>Или загрузить медиа</label><input type="file" name="media_file" accept="image/*,video/*"></div>
-                  <label class="check-row"><input type="checkbox" name="is_video" value="1"> Это видео-сторис</label>
-                  <div class="field full"><label>Описание</label><textarea name="description"></textarea></div>
-                </div>
-                <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Добавить сторис</button></div>
-              </form>
+              <details class="collapsible">
+                <summary><span>+ Добавить ручной сторис</span><span class="subtext">Нажмите, чтобы раскрыть форму</span></summary>
+                <form method="post" action="/admin/stories" enctype="multipart/form-data">
+                  <div class="form-grid">
+                    <div class="field"><label>Заголовок *</label><input type="text" name="title" required></div>
+                    <div class="field"><label>URL превью</label><input type="url" name="preview_url" placeholder="https://..."></div>
+                    <div class="field"><label>Или загрузить превью</label><input type="file" name="preview_file" accept="image/*"></div>
+                    <div class="field"><label>URL медиа</label><input type="url" name="media_url" placeholder="https://..."></div>
+                    <div class="field"><label>Или загрузить медиа</label><input type="file" name="media_file" accept="image/*,video/*"></div>
+                    <label class="check-row"><input type="checkbox" name="is_video" value="1"> Это видео-сторис</label>
+                    <div class="field full"><label>Описание</label><textarea name="description"></textarea></div>
+                  </div>
+                  <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Добавить сторис</button></div>
+                </form>
+              </details>
             </div>
             <div class="card">
               <div class="card-header"><h2>Ручные сторисы ({stories_count})</h2></div>
               {table_body}
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h2>Автоматические сторисы из новостей ({len(auto_news)})</h2>
+                <span class="subtext">Отображаются в приложении на главной странице</span>
+              </div>
+              {auto_table}
             </div>
             """
 
@@ -813,6 +878,17 @@ def create_admin_router(
                 category_p = data.get("category") or "—"
                 address_p = data.get("address") or data.get("venue_address") or data.get("venueAddress") or "—"
                 desc_p = data.get("description") or ""
+                is_free_p = bool(data.get("is_free", data.get("isFree", True)))
+                raw_price_p = data.get("price", data.get("min_price", data.get("minPrice")))
+                price_p = "Бесплатно" if is_free_p else (f"{raw_price_p} ₽" if raw_price_p else "Платно")
+                date_p = data.get("date") or ""
+                time_p = data.get("startTime") or data.get("start_time") or ""
+                if not date_p and isinstance(data.get("sessions"), list) and data["sessions"]:
+                    first_s = data["sessions"][0]
+                    if isinstance(first_s, dict):
+                        date_p = first_s.get("date") or ""
+                        time_p = first_s.get("startTime") or first_s.get("start_time") or ""
+                when_str = f"{date_p} {time_p}".strip() or "—"
                 created_str = p.created_at.strftime("%d.%m.%Y %H:%M") if p.created_at else ""
                 files_links = "".join(
                     f'<a class="btn btn-outline btn-sm" href="/admin/proposals/file/{_esc(os.path.basename(f))}" target="_blank">'
@@ -826,10 +902,17 @@ def create_admin_router(
                     f"<span class='subtext'>{_esc(created_str)}</span></div>"
                     f"<h3>{_esc(title_p)}</h3>"
                     f"<div class='subtext' style='margin-bottom:8px'>Организатор: <strong>{_esc(organizer)}</strong><br>"
+                    f"Когда: {_esc(when_str)} · Цена: {_esc(price_p)}<br>"
                     f"Адрес: {_esc(address_p)}<br>"
                     f"Контакт: {_esc(contact)} · {_esc(phone)}</div>"
-                    f"<p style='font-size:13px;margin:0 0 10px'>{_esc(desc_p[:260])}</p>"
-                    f"{f'<div class=\"actions\">{files_links}</div>' if files_links else ''}"
+                    f"<p style='font-size:13px;margin:0 0 12px'>{_esc(desc_p[:260])}</p>"
+                    f"{f'<div class=\"actions\" style=\"margin-bottom:12px\">{files_links}</div>' if files_links else ''}"
+                    f"<div class='actions' style='border-top:1px solid var(--border);padding-top:12px'>"
+                    f"<form method='post' action='/admin/proposals/{_esc(p.id)}/approve' style='margin:0'>"
+                    f"<button class='btn btn-success btn-sm' type='submit'>✓ Одобрить в афишу</button></form>"
+                    f"<form method='post' action='/admin/proposals/{_esc(p.id)}/reject' style='margin:0'>"
+                    f"<button class='btn btn-danger btn-sm' type='submit'>✕ Отклонить</button></form>"
+                    f"</div>"
                     f"</div>"
                 )
             body_p = (
@@ -1121,6 +1204,298 @@ def create_admin_router(
             return RedirectResponse("/admin/login", status_code=303)
         await run_parse_cycle(db, EventDB, NewsDB)
         return RedirectResponse(f"/admin?msg={quote('Парсер успешно выполнен')}", status_code=303)
+
+    @router.get("/admin/events/{item_id}/edit", response_class=HTMLResponse)
+    def edit_event_page(item_id: str, request: Request, db: Session = Depends(get_db)):
+        if not _is_authed(request):
+            return RedirectResponse("/admin/login", status_code=303)
+        item = db.query(EventDB).filter(EventDB.id == item_id).first()
+        if not item:
+            raise HTTPException(status_code=404, detail="Мероприятие не найдено")
+
+        first_session = item.sessions[0] if isinstance(item.sessions, list) and item.sessions else {}
+        ev_date = first_session.get("date", "") if isinstance(first_session, dict) else ""
+        ev_start = (
+            first_session.get("start_time") or first_session.get("startTime") or ""
+            if isinstance(first_session, dict)
+            else ""
+        )
+        ev_end = (
+            first_session.get("end_time") or first_session.get("endTime") or ""
+            if isinstance(first_session, dict)
+            else ""
+        )
+        cat_options = "".join(
+            f'<option value="{_esc(c)}" {"selected" if item.category == c else ""}>{_esc(c)}</option>'
+            for c in EVENT_CATEGORIES
+        )
+        age_options = "".join(
+            f'<option value="{_esc(a)}" {"selected" if item.age_rating == a else ""}>{_esc(a)}</option>'
+            for a in AGE_RATINGS
+        )
+        cover_preview = (
+            f'<div style="margin-bottom:14px"><img src="{_esc(proxy_url(item.cover_url))}" '
+            f'style="max-height:180px;border-radius:12px;border:1px solid var(--border)" alt=""></div>'
+            if item.cover_url
+            else ""
+        )
+        body = f"""
+        <div style="margin-bottom:16px">
+          <a class="btn btn-outline" href="/admin?tab=events">← Назад к афише</a>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Редактирование мероприятия</h2>
+            <span class="subtext">ID: {_esc(item.id)}</span>
+          </div>
+          {cover_preview}
+          <form method="post" action="/admin/events/{_esc(item.id)}/edit" enctype="multipart/form-data">
+            <div class="form-grid">
+              <div class="field full"><label>Название *</label><input type="text" name="title" value="{_esc(item.title)}" required></div>
+              <div class="field"><label>Категория</label><select name="category">{cat_options}</select></div>
+              <div class="field"><label>Возраст</label><select name="age_rating">{age_options}</select></div>
+              <div class="field"><label>Площадка *</label><input type="text" name="venue_name" value="{_esc(item.venue_name)}" required></div>
+              <div class="field"><label>Адрес *</label><input type="text" name="venue_address" value="{_esc(item.venue_address)}" required></div>
+              <div class="field"><label>Дата проведения</label><input type="date" name="event_date" value="{_esc(ev_date)}"></div>
+              <div class="field"><label>Время начала</label><input type="time" name="start_time" value="{_esc(ev_start)}"></div>
+              <div class="field"><label>Время окончания</label><input type="time" name="end_time" value="{_esc(ev_end)}"></div>
+              <div class="field"><label>Мин. цена (₽, пусто = бесплатно)</label><input type="number" name="min_price" min="0" value="{_esc('' if item.is_free or not item.min_price else item.min_price)}"></div>
+              <div class="field"><label>Ссылка на билеты</label><input type="url" name="ticket_url" value="{_esc(item.ticket_url or '')}"></div>
+              <div class="field"><label>Ссылка на карту</label><input type="url" name="map_url" value="{_esc(item.map_url or '')}"></div>
+              <div class="field"><label>URL обложки</label><input type="url" name="cover_url" value="{_esc(item.cover_url or '')}"></div>
+              <div class="field"><label>Загрузить новую обложку</label><input type="file" name="cover_file" accept="image/*"></div>
+              <div class="field full"><label>Описание *</label><textarea name="description" rows="8" required>{_esc(item.description or '')}</textarea></div>
+            </div>
+            <div class="actions" style="margin-top:18px">
+              <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+              <a class="btn btn-outline" href="/admin?tab=events">Отмена</a>
+            </div>
+          </form>
+        </div>
+        """
+        return _render_shell("Редактирование мероприятия", body)
+
+    @router.post("/admin/events/{item_id}/edit")
+    async def update_event(
+        item_id: str,
+        request: Request,
+        title: str = Form(...),
+        category: str = Form("Концерт"),
+        age_rating: str = Form("0+"),
+        venue_name: str = Form(...),
+        venue_address: str = Form(...),
+        event_date: str = Form(""),
+        start_time: str = Form(""),
+        end_time: str = Form(""),
+        min_price: str = Form(""),
+        ticket_url: str = Form(""),
+        map_url: str = Form(""),
+        cover_url: str = Form(""),
+        description: str = Form(...),
+        cover_file: Optional[UploadFile] = File(None),
+        db: Session = Depends(get_db),
+    ):
+        if not _is_authed(request):
+            return RedirectResponse("/admin/login", status_code=303)
+        item = db.query(EventDB).filter(EventDB.id == item_id).first()
+        if not item:
+            raise HTTPException(status_code=404, detail="Мероприятие не найдено")
+
+        uploaded_cover = await _save_upload(db, cover_file)
+        parsed_price = None
+        if min_price.strip().isdigit() and int(min_price.strip()) > 0:
+            parsed_price = int(min_price.strip())
+
+        item.title = title.strip()
+        item.category = category
+        item.age_rating = age_rating
+        item.venue_name = venue_name.strip()
+        item.venue_address = venue_address.strip()
+        item.ticket_url = ticket_url.strip() or None
+        item.map_url = map_url.strip() or None
+        item.cover_url = uploaded_cover or (cover_url.strip() or None)
+        item.description = description.strip()
+        item.is_free = parsed_price is None
+        item.min_price = parsed_price
+        if event_date.strip():
+            session_obj = {"date": event_date.strip()}
+            if start_time.strip():
+                session_obj["start_time"] = start_time.strip()
+            if end_time.strip():
+                session_obj["end_time"] = end_time.strip()
+            item.schedule_type = "single"
+            item.sessions = [session_obj]
+        item.updated_at = datetime.utcnow()
+        db.commit()
+        return RedirectResponse(f"/admin?tab=events&msg={quote('Мероприятие сохранено')}", status_code=303)
+
+    @router.get("/admin/stories/{item_id}/edit", response_class=HTMLResponse)
+    def edit_story_page(item_id: str, request: Request, db: Session = Depends(get_db)):
+        if not _is_authed(request):
+            return RedirectResponse("/admin/login", status_code=303)
+        item = db.query(StoryDB).filter(StoryDB.id == item_id).first()
+        if not item:
+            raise HTTPException(status_code=404, detail="Сторис не найден")
+
+        body = f"""
+        <div style="margin-bottom:16px">
+          <a class="btn btn-outline" href="/admin?tab=stories">← Назад к сторисам</a>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2>Редактирование сториса</h2></div>
+          <form method="post" action="/admin/stories/{_esc(item.id)}/edit" enctype="multipart/form-data">
+            <div class="form-grid">
+              <div class="field full"><label>Заголовок *</label><input type="text" name="title" value="{_esc(item.title)}" required></div>
+              <div class="field"><label>URL превью</label><input type="url" name="preview_url" value="{_esc(item.preview_url or '')}"></div>
+              <div class="field"><label>Загрузить новое превью</label><input type="file" name="preview_file" accept="image/*"></div>
+              <div class="field"><label>URL медиа</label><input type="url" name="media_url" value="{_esc(item.media_url or '')}"></div>
+              <div class="field"><label>Загрузить новое медиа</label><input type="file" name="media_file" accept="image/*,video/*"></div>
+              <label class="check-row"><input type="checkbox" name="is_video" value="1" {"checked" if item.is_video else ""}> Это видео-сторис</label>
+              <div class="field full"><label>Описание</label><textarea name="description" rows="5">{_esc(item.description or '')}</textarea></div>
+            </div>
+            <div class="actions" style="margin-top:18px">
+              <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+              <a class="btn btn-outline" href="/admin?tab=stories">Отмена</a>
+            </div>
+          </form>
+        </div>
+        """
+        return _render_shell("Редактирование сториса", body)
+
+    @router.post("/admin/stories/{item_id}/edit")
+    async def update_story(
+        item_id: str,
+        request: Request,
+        title: str = Form(...),
+        preview_url: str = Form(""),
+        media_url: str = Form(""),
+        is_video: Optional[str] = Form(None),
+        description: str = Form(""),
+        preview_file: Optional[UploadFile] = File(None),
+        media_file: Optional[UploadFile] = File(None),
+        db: Session = Depends(get_db),
+    ):
+        if not _is_authed(request):
+            return RedirectResponse("/admin/login", status_code=303)
+        item = db.query(StoryDB).filter(StoryDB.id == item_id).first()
+        if not item:
+            raise HTTPException(status_code=404, detail="Сторис не найден")
+
+        p_url = await _save_upload(db, preview_file) or preview_url.strip() or None
+        m_url = await _save_upload(db, media_file) or media_url.strip() or p_url
+        item.title = title.strip()
+        item.preview_url = p_url
+        item.media_url = m_url
+        item.is_video = bool(is_video)
+        item.description = description.strip() or None
+        db.commit()
+        return RedirectResponse(f"/admin?tab=stories&msg={quote('Сторис сохранён')}", status_code=303)
+
+    @router.post("/admin/proposals/{item_id}/approve")
+    def approve_proposal(item_id: str, request: Request, db: Session = Depends(get_db)):
+        if not _is_authed(request):
+            return RedirectResponse("/admin/login", status_code=303)
+        proposal = db.query(ProposalDB).filter(ProposalDB.id == item_id).first()
+        if not proposal:
+            raise HTTPException(status_code=404, detail="Заявка не найдена")
+
+        data = proposal.payload if isinstance(proposal.payload, dict) else {}
+        title_p = str(data.get("title") or "Мероприятие").strip()
+        category_p = str(data.get("category") or "Другое").strip()
+        age_p = str(data.get("age_rating") or data.get("ageRating") or "0+").strip()
+        venue_name_p = str(data.get("organizer") or "Ноябрьск").strip()
+        venue_addr_p = str(data.get("address") or data.get("venue_address") or data.get("venueAddress") or "Ноябрьск").strip()
+        desc_p = str(data.get("description") or title_p).strip()
+        map_url_p = str(data.get("venue_url") or data.get("venueUrl") or data.get("map_url") or data.get("mapUrl") or "").strip() or None
+        ticket_url_p = str(data.get("ticket_url") or data.get("ticketUrl") or "").strip() or None
+        is_free_p = bool(data.get("is_free", data.get("isFree", True)))
+        raw_price = data.get("price", data.get("min_price", data.get("minPrice")))
+        parsed_price = None
+        if not is_free_p:
+            try:
+                val = int(raw_price)
+                if val > 0:
+                    parsed_price = val
+            except (TypeError, ValueError):
+                parsed_price = None
+
+        sessions = []
+        raw_sessions = data.get("sessions")
+        if isinstance(raw_sessions, list) and raw_sessions:
+            for s in raw_sessions:
+                if isinstance(s, dict) and s.get("date"):
+                    item_s = {"date": str(s["date"]).strip()}
+                    st = s.get("start_time") or s.get("startTime")
+                    et = s.get("end_time") or s.get("endTime")
+                    if st:
+                        item_s["start_time"] = str(st).strip()
+                    if et:
+                        item_s["end_time"] = str(et).strip()
+                    sessions.append(item_s)
+        if not sessions:
+            date_str = str(data.get("date") or datetime.now().strftime("%Y-%m-%d")).strip()
+            item_s = {"date": date_str}
+            st = data.get("start_time") or data.get("startTime")
+            et = data.get("end_time") or data.get("endTime")
+            if st:
+                item_s["start_time"] = str(st).strip()
+            if et:
+                item_s["end_time"] = str(et).strip()
+            sessions.append(item_s)
+
+        cover_url = None
+        for f_rel in (proposal.file_urls or []):
+            fname = os.path.basename(f_rel)
+            ext = os.path.splitext(fname)[1].lower()
+            if ext in (".jpg", ".jpeg", ".png"):
+                full_path = os.path.join(private_dir, fname)
+                if os.path.isfile(full_path):
+                    with open(full_path, "rb") as fp:
+                        file_bytes = fp.read()
+                    file_id = f"{uuid.uuid4().hex}{ext}"
+                    ctype = "image/png" if ext == ".png" else "image/jpeg"
+                    db.add(MediaFileDB(id=file_id, filename=fname, content_type=ctype, data=file_bytes))
+                    cover_url = f"/media/{file_id}"
+                    break
+
+        db.add(
+            EventDB(
+                title=title_p,
+                category=category_p if category_p in EVENT_CATEGORIES else "Другое",
+                age_rating=age_p if age_p in AGE_RATINGS else "0+",
+                venue_name=venue_name_p,
+                venue_address=venue_addr_p,
+                map_url=map_url_p,
+                ticket_url=ticket_url_p,
+                description=desc_p,
+                cover_url=cover_url,
+                is_free=(parsed_price is None),
+                min_price=parsed_price,
+                schedule_type="single",
+                sessions=sessions,
+                updated_at=datetime.utcnow(),
+            )
+        )
+        db.delete(proposal)
+        db.commit()
+        return RedirectResponse(f"/admin?tab=proposals&msg={quote('Заявка одобрена и опубликована в афише')}", status_code=303)
+
+    @router.post("/admin/proposals/{item_id}/reject")
+    def reject_proposal(item_id: str, request: Request, db: Session = Depends(get_db)):
+        if not _is_authed(request):
+            return RedirectResponse("/admin/login", status_code=303)
+        proposal = db.query(ProposalDB).filter(ProposalDB.id == item_id).first()
+        if proposal:
+            for f_rel in (proposal.file_urls or []):
+                full_path = os.path.join(private_dir, os.path.basename(f_rel))
+                if os.path.isfile(full_path):
+                    try:
+                        os.remove(full_path)
+                    except OSError:
+                        pass
+            db.delete(proposal)
+            db.commit()
+        return RedirectResponse(f"/admin?tab=proposals&msg={quote('Заявка отклонена')}", status_code=303)
 
     @router.get("/admin/proposals/file/{filename}")
     def get_proposal_file(filename: str, request: Request):
