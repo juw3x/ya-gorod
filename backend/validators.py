@@ -66,6 +66,14 @@ def validate_proposal_payload(data: dict) -> dict[str, str]:
             errors["period"] = "Укажите корректные даты начала и окончания (ГГГГ-ММ-ДД)"
     else:
         sessions = data.get("sessions") or []
+        if not sessions and get_str("date"):
+            sessions = [
+                {
+                    "date": get_str("date"),
+                    "startTime": get_str("startTime", "start_time"),
+                    "endTime": get_str("endTime", "end_time"),
+                }
+            ]
         if not isinstance(sessions, list) or len(sessions) == 0:
             errors["sessions"] = "Добавьте хотя бы одну дату"
         else:
