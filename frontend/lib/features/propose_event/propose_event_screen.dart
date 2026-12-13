@@ -258,6 +258,13 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
           'date': dateIso,
           'startTime': _startTime != null ? _fmtTime(_startTime!) : null,
           'endTime': _endTime != null ? _fmtTime(_endTime!) : null,
+          'sessions': [
+            {
+              'date': dateIso,
+              if (_startTime != null) 'startTime': _fmtTime(_startTime!),
+              if (_endTime != null) 'endTime': _fmtTime(_endTime!),
+            },
+          ],
           'address': _addressCtrl.text.trim(),
           'venueUrl': _venueUrlCtrl.text.trim(),
           'isFree': isFree,

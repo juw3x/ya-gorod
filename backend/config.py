@@ -23,7 +23,7 @@ ALLOWED_EXTS = {
     ".pdf", ".docx", ".doc", ".xlsx", ".xls",
     ".jpeg", ".jpg", ".png", ".zip", ".rar", ".7z",
 }
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
 MAX_FILES_COUNT = 10
 
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
