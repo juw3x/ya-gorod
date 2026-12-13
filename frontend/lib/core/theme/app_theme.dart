@@ -513,6 +513,7 @@ class _FigmaPhotoSliderState extends State<FigmaPhotoSlider> {
                       child: CachedNetworkImage(
                         imageUrl: url,
                         fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
                         errorWidget: (_, _, _) => Container(
                           color: AppColors.badgeDark,
                           child: const Icon(
@@ -677,43 +678,69 @@ class PrimaryGradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Container(
-      height: height,
-      padding: padding,
-      decoration: BoxDecoration(
-        gradient: AppColors.primaryButtonGradient,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      ),
-      alignment: Alignment.center,
-      child: loading
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Row(
-              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (iconAsset != null) ...[
-                  AppSvgIcon(iconAsset!, size: iconSize, color: Colors.white),
-                  const SizedBox(width: 8),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: AppTypography.fontFamily,
-                    color: Colors.white,
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w600,
-                    height: 1.25,
+    final content = ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: Container(
+        height: height,
+        color: AppColors.accentBlue,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -height * 0.62,
+              height: height * 1.05,
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 14),
+                child: FractionallySizedBox(
+                  widthFactor: 0.62,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.accentCyan.withValues(alpha: 0.70),
+                      borderRadius: const BorderRadius.all(
+                        Radius.elliptical(200, 48),
+                      ),
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
+            Padding(
+              padding: padding,
+              child: loading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (iconAsset != null) ...[
+                          AppSvgIcon(iconAsset!, size: iconSize, color: Colors.white),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            color: Colors.white,
+                            fontSize: fontSize,
+                            fontWeight: FontWeight.w600,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
 
     return InteractiveScale(
@@ -756,6 +783,7 @@ class AuroraBackground extends StatelessWidget {
                   width: double.infinity,
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
+                  filterQuality: FilterQuality.high,
                 ),
               ),
             ),

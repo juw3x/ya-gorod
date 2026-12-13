@@ -4,6 +4,7 @@ import uuid
 from typing import List
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from config import ALLOWED_EXTS, MAX_FILE_SIZE, MAX_FILES_COUNT, PRIVATE_PROPOSALS_DIR
@@ -17,8 +18,9 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/health")
-def health():
-    return {"status": "ok"}
+def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok", "db": "ok"}
 
 
 @router.get("/home")

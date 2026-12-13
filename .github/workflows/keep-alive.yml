@@ -1,16 +1,17 @@
-name: Keep Render API Alive
+name: Keep Render API and Neon DB Alive
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
   ping-api:
-    name: Ping Render API
+    name: Ping Render API + Neon DB
     runs-on: ubuntu-latest
     steps:
-      - name: Ping /api/news?limit=1
+      - name: Ping /api/health (warms Render + Neon Postgres)
         run: |
-          curl -fsS --retry 2 --max-time 30 "https://ya-gorod-api.onrender.com/api/news?limit=1" > /dev/null
-          echo "API is awake: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          curl -fsS --retry 2 --max-time 30 "https://ya-gorod-api.onrender.com/api/health"
+          echo ""
+          echo "API + DB awake: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"

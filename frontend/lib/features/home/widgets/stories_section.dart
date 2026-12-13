@@ -137,7 +137,11 @@ class StoriesSection extends StatelessWidget {
                 width: width,
                 height: cardHeight,
                 child: useBakedAsset
-                    ? Image.asset(group.fallbackAsset!, fit: BoxFit.cover)
+                    ? Image.asset(
+                        group.fallbackAsset!,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
+                      )
                     : Stack(
                         fit: StackFit.expand,
                         children: [
@@ -146,10 +150,12 @@ class StoriesSection extends StatelessWidget {
                             CachedNetworkImage(
                               imageUrl: cover.previewUrl!,
                               fit: BoxFit.cover,
+                              filterQuality: FilterQuality.high,
                               errorWidget: (_, _, _) => Image.asset(
                                 AppIcons.storyFallbacks[
                                     index % AppIcons.storyFallbacks.length],
                                 fit: BoxFit.cover,
+                                filterQuality: FilterQuality.high,
                               ),
                             )
                           else
@@ -157,6 +163,7 @@ class StoriesSection extends StatelessWidget {
                               AppIcons.storyFallbacks[
                                   index % AppIcons.storyFallbacks.length],
                               fit: BoxFit.cover,
+                              filterQuality: FilterQuality.high,
                             ),
                           DecoratedBox(
                             decoration: BoxDecoration(
