@@ -14,18 +14,18 @@
 
 ## Скачать приложение
 
-Актуальная релизная сборка Android (**`Ya-Gorod.apk`**, `arm64-v8a`) публикуется автоматически в разделе **[GitHub Releases](https://github.com/juw3x/ya-gorod/releases/latest)**.
+Актуальная релизная сборка Android (**`Ya-Gorod.apk`**, `arm64-v8a` + `x86_64` для телефонов и эмуляторов) публикуется автоматически в разделе **[GitHub Releases](https://github.com/juw3x/ya-gorod/releases/latest)**.
 
 ---
 
 ## Возможности
 
 * **Афиша города:** группировка событий по датам, категории мероприятий, билетные бейджи с ценой (`от ... ₽`, `Бесплатно`, `По пригласительным`), время сеансов, возрастные метки, детальная карточка с картой, галереей и покупкой билетов.
-* **Тематические сторис:** 6 городских рубрик (**Глава города**, **Выходные**, **Культура**, **Спорт**, **Семья**, **Инфраструктура**) с автоматическим наполнением из живых сторис и городских новостей.
+* **Тематические сторис:** 6 городских рубрик (**Глава города**, **Выходные**, **Культура**, **Спорт**, **Семья**, **Инфраструктура**) с автоматическим наполнением и дедупликацией из живых сторис и городских новостей.
 * **Новости:** фильтрация по категориям (`ОФИЦИАЛЬНЫЕ`, `ГОРОДСКИЕ`), карточки в стиле glassmorphism, встроенный видеоплеер, фотослайдер и проксирование медиаконтента.
 * **Предложить мероприятие:** форма по макету Figma для организаторов с выбором даты/времени, типа оплаты (`Платно`, `Бесплатно`, `Пригласительный`) и загрузкой до 10 файлов (до 20 МБ каждый).
 * **Информационные разделы:** контакты редакции, политика конфиденциальности, обработка персональных данных и условия использования.
-* **Админ-панель и парсер:** управление контентом, модерация заявок и автоматический парсинг афиши (`rus-noyabrsk.ru`) и Telegram-каналов Ноябрьска.
+* **Админ-панель и парсер:** современный интерфейс с вкладками (**Афиша**, **Новости**, **Сторисы**, **Баннеры**, **Заявки**), редактирование афиши/новостей/сторисов, поиск, модерация заявок («Одобрить в афишу» / «Отклонить») и автоматический парсинг афиши (`rus-noyabrsk.ru`) и Telegram-каналов Ноябрьска.
 
 ---
 
@@ -37,7 +37,7 @@
 | **Production API** | `https://ya-gorod-api.onrender.com` | Базовый URL для мобильного и веб-приложения |
 | **Админ-панель** | `https://ya-gorod-api.onrender.com/admin` | Управление афишей, новостями и заявками |
 | **API Docs (Swagger)** | `https://ya-gorod-api.onrender.com/docs` | Интерактивная документация эндпоинтов |
-| **Keep-Alive (Cron)** | `.github/workflows/keep-alive.yml` | Пинг `GET /api/news?limit=1` каждые 10 мин |
+| **Keep-Alive (Cron)** | `.github/workflows/keep-alive.yml` | Пинг `GET /api/health` (Render + Neon DB) каждые 5 мин |
 
 > Учётные данные админ-панели хранятся в переменных окружения Render (`Environment`) и не коммитятся в репозиторий.
 
@@ -49,7 +49,7 @@
 flowchart LR
     User([Пользователь Android / Web]) --> App[Flutter App<br/>Я-Город]
     Admin([Редактор]) --> AdminUI[Admin Panel<br/>/admin]
-    Cron[GitHub Actions Cron<br/>каждые 10 мин] -->|GET /api/news?limit=1| API
+    Cron[GitHub Actions Cron<br/>каждые 5 мин] -->|GET /api/health| API
 
     App -->|HTTPS REST / Media Proxy| API[FastAPI + Uvicorn<br/>Render]
     AdminUI --> API
@@ -77,10 +77,16 @@ ya-gorod
 ├── .github/
 │   └── workflows/
 │       ├── ci-cd.yml             # Анализ, тесты, сборка APK, Releases и Docker Web
-│       └── keep-alive.yml        # Cron-пинг Render API каждые 10 минут
-├── backend/                      # FastAPI-сервер, парсер и админ-панель
-│   ├── main.py                   # REST API и модели БД
-│   ├── admin.py                  # Роуты и авторизация админки
+│       └── keep-alive.yml        # Cron-пинг Render API и Neon DB каждые 5 минут
+├── backend/                      # Модульный FastAPI-сервер, парсер и админ-панель
+│   ├── main.py                   # Точка входа FastAPI, lifespan и middleware
+│   ├── config.py                 # Переменные окружения, константы и лимиты
+│   ├── database.py               # SQLAlchemy engine, сессии и миграции init_db
+│   ├── models.py                 # ORM-модели БД и Pydantic-схемы
+│   ├── validators.py             # Валидация входящих заявок
+│   ├── media.py                  # Проксирование медиа (CORS/Telegram/rus-noyabrsk) и загрузки
+│   ├── routes.py                 # REST API эндпоинты (/api/*)
+│   ├── admin.py                  # Админ-панель с вкладками, редактированием и модерацией
 │   ├── parser.py                 # Парсер афиши rus-noyabrsk.ru и Telegram-каналов
 │   └── requirements.txt          # Python-зависимости
 ├── frontend/                     # Flutter-приложение (Android + Web)
@@ -144,13 +150,13 @@ flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8085 \
 
 Откройте `http://localhost:8085` в Chrome и включите мобильный режим в DevTools (`F12` -> `Ctrl+Shift+M`, `440×956`).
 
-### 4. Сборка релизного Android APK (`arm64-v8a`)
+### 4. Сборка релизного Android APK (`arm64-v8a` + `x86_64`)
 
 ```bash
 cd frontend
 flutter analyze --no-fatal-infos
 flutter test
-flutter build apk --release --target-platform android-arm64 \
+flutter build apk --release --target-platform android-arm64,android-x64 \
   --dart-define=API_URL=https://ya-gorod-api.onrender.com
 ```
 
@@ -164,10 +170,10 @@ flutter build apk --release --target-platform android-arm64 \
 * При каждом пуше в `main` GitHub Actions (`ci-cd.yml`) запускает проверку бэкенда, `flutter analyze`, `flutter test`, кэшированную сборку `Ya-Gorod.apk` и сборку Web Docker-образа.
 * Чтобы автоматически выпустить новый релиз с прикреплённым `Ya-Gorod.apk` в **GitHub Releases**, достаточно запушить тег формата `vX.Y.Z`:
   ```bash
-  git tag v1.0.0
-  git push origin v1.0.0
+  git tag v1.0.3
+  git push origin v1.0.3
   ```
-* Поддержание активности бесплатного Render/Neon обеспечивает [keep-alive.yml](.github/workflows/keep-alive.yml) каждые 10 минут.
+* Поддержание активности бесплатного Render и базы Neon Postgres обеспечивает [keep-alive.yml](.github/workflows/keep-alive.yml) каждые 5 минут через `GET /api/health` (`SELECT 1`).
 
 ---
 
