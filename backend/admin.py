@@ -9,9 +9,10 @@ from typing import Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from admin_assets import LOGO_YA_PNG
 from media import proxy_url
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
@@ -25,6 +26,24 @@ EVENT_CATEGORIES = (
 )
 AGE_RATINGS = ("0+", "6+", "12+", "16+", "18+")
 VALID_TABS = ("events", "news", "stories", "banners", "proposals")
+
+ICONS = {
+    "events": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    "news": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>',
+    "stories": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>',
+    "banners": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>',
+    "proposals": '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+    "refresh": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
+    "logout": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+    "plus": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    "search": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    "edit": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+    "trash": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+    "check": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    "x": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    "back": '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+    "external": '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+}
 
 
 def _sign(value: str) -> str:
@@ -51,328 +70,438 @@ def _esc(val: object) -> str:
 def _base_styles() -> str:
     return """
     :root {
-      --bg-top: #426fad;
-      --bg-mid1: #273f69;
-      --bg-dark: #162240;
-      --bg-mid2: #1d2c50;
-      --bg-bottom: #39518c;
-      --ice: #d8e7f6;
-      --ice-soft: #e6f0fa;
-      --card-white: #ffffff;
-      --badge-dark: #383850;
-      --ticket-blue: #84b2d2;
-      --age-bg: #ced0df;
-      --cyan: #18f0ff;
-      --blue: #007ee6;
-      --text: #0f172a;
-      --muted: #51607a;
-      --border: rgba(22, 34, 64, 0.12);
-      --glass-border: rgba(255, 255, 255, 0.22);
+      --rail-bg: #111b33;
+      --rail-hover: #1a2747;
+      --rail-active: #1f325c;
+      --rail-border: rgba(255, 255, 255, 0.08);
+      --canvas: #f5f7fb;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafd;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --accent: #007ee6;
+      --accent-hover: #0069c2;
+      --accent-soft: #eaf4ff;
       --danger: #dc2626;
+      --danger-soft: #fef2f2;
       --success: #047857;
+      --success-soft: #ecfdf5;
+      --r-panel: 14px;
+      --r-control: 8px;
+      --r-badge: 6px;
     }
     * { box-sizing: border-box; }
-    html, body { min-height: 100%; }
+    html, body { height: 100%; margin: 0; }
     body {
-      margin: 0;
       font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid1) 12%, var(--bg-dark) 38%, var(--bg-mid2) 62%, var(--bg-bottom) 100%);
-      background-attachment: fixed;
-      color: var(--text);
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 14px;
       line-height: 1.45;
-      position: relative;
-      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      top: -120px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 1100px;
-      height: 440px;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        radial-gradient(ellipse 46% 52% at 28% 36%, rgba(24, 240, 255, 0.24) 0%, rgba(24, 240, 255, 0) 72%),
-        radial-gradient(ellipse 48% 58% at 62% 28%, rgba(56, 232, 198, 0.20) 0%, rgba(56, 232, 198, 0) 70%),
-        radial-gradient(ellipse 55% 45% at 50% 60%, rgba(0, 126, 230, 0.18) 0%, rgba(0, 126, 230, 0) 75%);
-      filter: blur(26px);
-    }
-    a { color: var(--blue); text-decoration: none; }
+    a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .topbar {
+
+    /* Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 256px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: rgba(22, 34, 64, 0.58);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-      color: #fff;
-      padding: 14px 24px;
-    }
-    .topbar-inner {
-      max-width: 1200px;
-      margin: 0 auto;
+      height: 100vh;
+      background: var(--rail-bg);
+      color: #e2e8f0;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      border-right: 1px solid var(--rail-border);
+      padding: 20px 14px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--rail-border);
+      margin-bottom: 16px;
       color: #fff;
       text-decoration: none;
     }
-    .brand:hover { text-decoration: none; opacity: 0.96; }
-    .brand-badge {
-      position: relative;
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 18px;
-      color: #fff;
-      overflow: hidden;
+    .brand:hover { text-decoration: none; }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
       flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     }
-    .brand-badge::after {
-      content: "";
-      position: absolute;
-      left: 14%;
-      right: 14%;
-      bottom: -8px;
-      height: 16px;
-      background: var(--cyan);
-      filter: blur(9px);
-      opacity: 0.85;
-      pointer-events: none;
-    }
-    .brand-badge span { position: relative; z-index: 1; }
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
+    .brand-title {
+      font-size: 15px;
       font-weight: 700;
-      letter-spacing: 0.1px;
       color: #fff;
+      line-height: 1.2;
     }
-    .brand small {
-      display: block;
+    .brand-sub {
       font-size: 12px;
-      color: rgba(216, 231, 246, 0.78);
-      font-weight: 400;
+      color: #94a3b8;
+      margin-top: 2px;
     }
-    .topbar-actions {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .wrap {
-      position: relative;
-      z-index: 1;
-      max-width: 1200px;
-      margin: 24px auto 56px;
-      padding: 0 20px;
-    }
-    .tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 22px;
-      background: rgba(24, 30, 83, 0.28);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      padding: 6px;
-      border-radius: 18px;
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 10px 28px rgba(8, 15, 36, 0.22);
-    }
-    .tab {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 13px;
+    .nav-label {
+      font-size: 11px;
       font-weight: 600;
-      font-size: 14px;
-      color: rgba(255, 255, 255, 0.78);
-      border: 1px solid transparent;
-      overflow: hidden;
-      transition: background 0.18s, color 0.18s, border-color 0.18s;
+      color: #64748b;
+      padding: 0 10px 8px;
+      letter-spacing: 0.04em;
     }
-    .tab:hover {
-      background: rgba(255, 255, 255, 0.08);
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--r-control);
+      color: #cbd5e1;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .nav-item svg { color: #94a3b8; flex-shrink: 0; }
+    .nav-item:hover {
+      background: var(--rail-hover);
       color: #fff;
       text-decoration: none;
     }
-    .tab.active {
-      background: rgba(6, 12, 43, 0.36);
-      border-color: rgba(255, 255, 255, 0.28);
+    .nav-item.active {
+      background: var(--rail-active);
       color: #fff;
     }
-    .tab.active::after {
-      content: "";
-      position: absolute;
-      left: 20%;
-      right: 20%;
-      bottom: -10px;
-      height: 16px;
-      background: var(--cyan);
-      filter: blur(10px);
-      opacity: 0.72;
-      pointer-events: none;
-    }
-    .tab .count {
-      position: relative;
-      z-index: 1;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
+    .nav-item.active svg { color: #38bdf8; }
+    .nav-count {
+      margin-left: auto;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      color: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
     }
-    .tab.active .count {
-      background: rgba(24, 240, 255, 0.20);
-      color: var(--cyan);
+    .nav-item.active .nav-count {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
     }
-    .tab .count.alert {
-      background: rgba(24, 240, 255, 0.24);
-      color: var(--cyan);
+    .nav-count.has-pending {
+      background: var(--accent);
+      color: #fff;
+    }
+    .sidebar-footer {
+      border-top: 1px solid var(--rail-border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rail-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: var(--r-control);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.04);
+      color: #e2e8f0;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.14s ease;
+    }
+    .rail-btn:hover {
+      background: var(--rail-hover);
+      color: #fff;
+      text-decoration: none;
+    }
+    .rail-btn-muted {
+      border-color: transparent;
+      background: transparent;
+      color: #94a3b8;
+    }
+    .rail-btn-muted:hover { color: #fff; }
+
+    /* Main Workspace */
+    .workspace {
+      padding: 28px 36px 56px;
+      max-width: 1160px;
+      width: 100%;
+    }
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .page-head h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .page-sub {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
     }
     .toast {
-      background: rgba(16, 185, 129, 0.18);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      color: #ecfdf5;
-      padding: 13px 18px;
-      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--success-soft);
+      border: 1px solid #a7f3d0;
+      color: var(--success);
+      padding: 10px 14px;
+      border-radius: var(--r-control);
       margin-bottom: 18px;
+      font-size: 13.5px;
       font-weight: 600;
-      font-size: 14px;
-      box-shadow: 0 8px 22px rgba(8, 15, 36, 0.18);
     }
-    .card {
-      background: var(--ice);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      border-radius: 22px;
-      padding: 22px 24px;
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--r-control);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .btn:hover { text-decoration: none; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { background: var(--surface-subtle); }
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover { background: #065f46; }
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .btn-danger-ghost:hover { background: var(--danger-soft); }
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; }
+    .btn-icon {
+      padding: 6px 8px;
+      color: var(--ink-secondary);
+      background: transparent;
+      border-color: var(--border);
+    }
+    .btn-icon:hover { background: var(--surface-subtle); color: var(--ink); }
+    .btn-icon-danger:hover { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+    /* Composer (Add form) */
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 20px 22px;
       margin-bottom: 20px;
-      box-shadow:
-        0 18px 40px rgba(8, 15, 36, 0.26),
-        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    .card-header {
+    .composer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .composer-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .hidden { display: none; }
+
+    /* Toolbar */
+    .toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .card h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--bg-dark);
-    }
-    .subtext {
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .btn {
-      position: relative;
+    .segmented {
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: 0;
-      border-radius: 14px;
-      padding: 10px 18px;
-      font-family: inherit;
-      font-size: 13px;
+      background: #e9eef5;
+      padding: 3px;
+      border-radius: var(--r-control);
+      gap: 2px;
+    }
+    .seg-link {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
       font-weight: 600;
-      cursor: pointer;
+      color: var(--ink-secondary);
       text-decoration: none;
-      overflow: hidden;
-      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
     }
-    .btn:hover { opacity: 0.94; text-decoration: none; }
-    .btn:active { transform: scale(0.985); }
-    .btn-primary {
-      background: var(--blue);
-      color: #fff;
-      box-shadow: 0 6px 18px rgba(0, 126, 230, 0.32);
+    .seg-link:hover { color: var(--ink); text-decoration: none; }
+    .seg-link.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
-    .btn-primary::after {
-      content: "";
-      position: absolute;
-      left: 18%;
-      right: 18%;
-      bottom: -11px;
-      height: 18px;
-      background: var(--cyan);
-      filter: blur(11px);
-      opacity: 0.78;
-      pointer-events: none;
-    }
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.36);
-      border-radius: 12px;
-    }
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
-    .btn-back {
-      display: inline-flex;
+    .search-form {
+      display: flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.72);
-      color: #fff;
-      font-size: 13px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+    .search-box input {
+      padding-left: 32px;
+      width: 260px;
+    }
+
+    /* Surface & Table */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      font-size: 11.5px;
       font-weight: 600;
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(10px);
+      color: var(--ink-muted);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
     }
-    .btn-back:hover {
-      background: rgba(255, 255, 255, 0.14);
-      text-decoration: none;
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
     }
-    .btn-outline {
-      background: rgba(255, 255, 255, 0.85);
-      color: var(--bg-dark);
-      border: 1px solid rgba(22, 34, 64, 0.16);
+    tbody tr:hover { background: #fafcff; }
+    tr:last-child td { border-bottom: 0; }
+    .item-title {
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
     }
-    .btn-outline:hover { background: #fff; }
-    .btn-danger {
-      background: rgba(220, 38, 38, 0.12);
-      color: #b91c1c;
-      border: 1px solid rgba(220, 38, 38, 0.18);
+    .item-meta {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
     }
-    .btn-danger:hover { background: rgba(220, 38, 38, 0.18); }
-    .btn-success {
-      background: rgba(5, 150, 105, 0.15);
-      color: #065f46;
-      border: 1px solid rgba(5, 150, 105, 0.24);
+    .thumb {
+      width: 60px;
+      height: 42px;
+      border-radius: var(--r-control);
+      object-fit: cover;
+      background: #e2e8f0;
+      display: block;
     }
-    .btn-success:hover { background: rgba(5, 150, 105, 0.22); }
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 12px;
-      border-radius: 10px;
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--r-badge);
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: var(--ink-secondary);
+      white-space: nowrap;
     }
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+    .badge-navy {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .price-text {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* Forms */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -385,209 +514,184 @@ def _base_styles() -> str:
     }
     .field.full { grid-column: 1 / -1; }
     .field label {
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
-      color: var(--bg-mid2);
+      color: var(--ink-secondary);
     }
     input[type="text"], input[type="url"], input[type="number"], input[type="date"],
     input[type="time"], input[type="password"], select, textarea {
       width: 100%;
-      padding: 10px 12px;
-      border: 1px solid rgba(22, 34, 64, 0.18);
-      border-radius: 12px;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-control);
       font: inherit;
-      font-size: 14px;
-      background: #fff;
-      color: var(--text);
-      transition: border-color 0.15s, box-shadow 0.15s;
+      font-size: 13.5px;
+      background: var(--surface);
+      color: var(--ink);
+      transition: border-color 0.14s, box-shadow 0.14s;
     }
     input[type="file"] {
-      padding: 7px 10px;
-      border: 1px dashed rgba(22, 34, 64, 0.25);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.65);
-      font-size: 13px;
+      padding: 6px 9px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-control);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(0, 126, 230, 0.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 126, 230, 0.14);
     }
-    textarea { min-height: 96px; resize: vertical; }
+    textarea { min-height: 92px; resize: vertical; }
     .check-row {
       display: flex;
       align-items: center;
       gap: 8px;
       padding-top: 22px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
-      color: var(--bg-dark);
     }
     .check-row input { width: auto; }
-    details.collapsible summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 15px;
-      color: var(--bg-dark);
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    details.collapsible summary::-webkit-details-marker { display: none; }
-    details.collapsible[open] summary {
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    .table-wrap {
-      overflow-x: auto;
-      background: rgba(255, 255, 255, 0.72);
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-    th {
-      text-align: left;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(216, 231, 246, 0.55);
-    }
-    td {
-      padding: 13px 14px;
-      border-bottom: 1px solid rgba(22, 34, 64, 0.08);
-      vertical-align: middle;
-    }
-    tbody tr { transition: background 0.14s ease; }
-    tbody tr:hover { background: rgba(255, 255, 255, 0.75); }
-    tr:last-child td { border-bottom: 0; }
-    .thumb {
-      width: 60px;
-      height: 44px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: var(--bg-mid2);
-      display: block;
-      box-shadow: 0 2px 6px rgba(22, 34, 64, 0.16);
-    }
-    .pill {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      background: var(--badge-dark);
-      color: var(--cyan);
-      white-space: nowrap;
-    }
-    .pill-dark {
-      background: var(--age-bg);
-      color: var(--text);
-    }
-    .pill-official {
-      background: var(--bg-mid2);
-      color: #8beeff;
-    }
-    .price-pill {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--ticket-blue);
-      color: var(--text);
-      white-space: nowrap;
-    }
-    .actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .filters {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
+
+    /* Proposals */
     .proposal-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
       gap: 16px;
     }
     .proposal-card {
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      border-radius: 18px;
-      padding: 18px;
-      background: rgba(255, 255, 255, 0.84);
-      box-shadow: 0 6px 18px rgba(22, 34, 64, 0.08);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .proposal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
     .proposal-card h3 {
-      margin: 0 0 8px;
+      margin: 0;
       font-size: 16px;
       font-weight: 700;
-      color: var(--bg-dark);
+      color: var(--ink);
     }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 14px;
+      padding: 10px 12px;
+      background: var(--surface-subtle);
+      border-radius: var(--r-control);
+      font-size: 12.5px;
+    }
+    .meta-k { color: var(--ink-muted); display: block; font-size: 11px; }
+    .meta-v { color: var(--ink); font-weight: 600; }
+    .proposal-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+    .proposal-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .empty {
       text-align: center;
-      padding: 40px 16px;
-      color: var(--muted);
+      padding: 44px 16px;
+      color: var(--ink-muted);
       font-size: 14px;
     }
-    @media (max-width: 680px) {
-      .topbar { padding: 12px 16px; }
-      .wrap { padding: 0 12px; margin-top: 16px; }
-      .card { padding: 16px; border-radius: 18px; }
-      .tab { padding: 8px 12px; font-size: 13px; }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 14px 16px;
+      }
+      .brand { padding-bottom: 12px; margin-bottom: 10px; }
+      .nav-label { display: none; }
+      .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .nav-item { white-space: nowrap; }
+      .sidebar-footer { flex-direction: row; padding-top: 10px; }
+      .workspace { padding: 20px 16px 40px; }
+      .search-box input { width: 190px; }
       .proposal-grid { grid-template-columns: 1fr; }
     }
     """
 
 
-def _render_shell(title: str, body: str) -> HTMLResponse:
+def _render_shell(
+    title: str,
+    body: str,
+    active_tab: str,
+    counts: dict[str, int],
+) -> HTMLResponse:
+    nav_items = [
+        ("events", "Афиша"),
+        ("news", "Новости"),
+        ("stories", "Сторисы"),
+        ("banners", "Баннеры"),
+        ("proposals", "Заявки"),
+    ]
+    nav_html = "".join(
+        f'<a class="nav-item {"active" if key == active_tab else ""}" href="/admin?tab={key}">'
+        f'{ICONS[key]}<span>{label}</span>'
+        f'<span class="nav-count {"has-pending" if key == "proposals" and counts.get(key, 0) > 0 else ""}">'
+        f'{counts.get(key, 0)}</span></a>'
+        for key, label in nav_items
+    )
     return HTMLResponse(
         f"""<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{_esc(title)} — Я-Город Админка</title>
+  <title>{_esc(title)} — Я-Город</title>
+  <link rel="icon" type="image/png" href="/admin/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <style>{_base_styles()}</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
+  <div class="app-shell">
+    <aside class="sidebar">
       <a class="brand" href="/admin">
-        <div class="brand-badge"><span>Я</span></div>
+        <img class="brand-logo" src="/admin/logo.png" alt="Я-Город">
         <div>
-          <h1>Ноябрьск · Я-Город</h1>
-          <small>Панель управления контентом</small>
+          <div class="brand-title">Я-Город</div>
+          <div class="brand-sub">Ноябрьск · Редакция</div>
         </div>
       </a>
-      <div class="topbar-actions">
+      <div class="nav-label">Разделы</div>
+      <nav class="nav-list">{nav_html}</nav>
+      <div class="sidebar-footer">
         <form method="post" action="/admin/parser/run" style="margin:0">
-          <button class="btn btn-primary" type="submit">Обновить парсер</button>
+          <button class="rail-btn" type="submit">{ICONS["refresh"]}<span>Обновить парсер</span></button>
         </form>
-        <a class="btn btn-ghost" href="/admin/logout">Выйти</a>
+        <a class="rail-btn rail-btn-muted" href="/admin/logout">{ICONS["logout"]}<span>Выйти</span></a>
       </div>
-    </div>
-  </header>
-  <main class="wrap">{body}</main>
+    </aside>
+    <main class="workspace">{body}</main>
+  </div>
+  <script>
+    function toggleComposer(id) {{
+      var el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }}
+  </script>
 </body>
 </html>"""
     )
@@ -607,6 +711,16 @@ def create_admin_router(
 ) -> APIRouter:
     router = APIRouter()
 
+    def _get_counts(db: Session) -> dict[str, int]:
+        auto_stories = db.query(NewsDB).filter(NewsDB.cover_url.isnot(None)).limit(6).count()
+        return {
+            "events": db.query(EventDB).count(),
+            "news": db.query(NewsDB).count(),
+            "stories": db.query(StoryDB).count() + auto_stories,
+            "banners": db.query(BannerDB).count(),
+            "proposals": db.query(ProposalDB).count(),
+        }
+
     async def _save_upload(db: Session, upload: Optional[UploadFile]) -> Optional[str]:
         if not upload or not upload.filename:
             return None
@@ -625,11 +739,20 @@ def create_admin_router(
         db.commit()
         return f"/media/{file_id}"
 
+    @router.get("/admin/logo.png")
+    def admin_logo():
+        return Response(
+            content=LOGO_YA_PNG,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
     @router.get("/admin/login", response_class=HTMLResponse)
     def login_page(error: str = ""):
         err_html = (
-            '<div style="background:#fee2e2;color:#b91c1c;padding:10px 12px;border-radius:10px;'
-            'margin-bottom:14px;font-size:13px;font-weight:600">Неверный логин или пароль</div>'
+            '<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;'
+            'padding:10px 12px;border-radius:8px;margin-bottom:16px;font-size:13px;font-weight:600">'
+            'Неверный логин или пароль</div>'
             if error
             else ""
         )
@@ -639,65 +762,118 @@ def create_admin_router(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вход — Я-Город Админка</title>
+  <title>Вход — Я-Город</title>
+  <link rel="icon" type="image/png" href="/admin/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     {_base_styles()}
-    body {{
-      min-height: 100vh;
+    .login-layout {{
       display: grid;
-      place-items: center;
-      padding: 20px;
+      grid-template-columns: minmax(320px, 44%) 1fr;
+      min-height: 100vh;
     }}
-    .login-box {{
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 400px;
-      background: var(--ice);
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      padding: 30px;
-      border-radius: 24px;
-      box-shadow:
-        0 24px 60px rgba(8, 15, 36, 0.42),
-        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    .login-brand-pane {{
+      background: var(--rail-bg);
+      color: #fff;
+      padding: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }}
-    .login-head {{
+    .login-brand-top {{
       display: flex;
       align-items: center;
       gap: 14px;
-      margin-bottom: 22px;
     }}
-    .login-head .brand-badge {{
-      background: var(--bg-dark);
-      border-color: rgba(24, 240, 255, 0.35);
+    .login-brand-top img {{
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
     }}
-    .login-head h2 {{ margin: 0; font-size: 20px; font-weight: 700; color: var(--bg-dark); }}
-    .login-head p {{ margin: 2px 0 0; font-size: 13px; color: var(--muted); }}
+    .login-brand-top h1 {{ margin: 0; font-size: 20px; font-weight: 700; }}
+    .login-brand-top span {{ font-size: 13px; color: #94a3b8; }}
+    .login-copy h2 {{
+      margin: 0 0 10px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }}
+    .login-copy p {{
+      margin: 0;
+      color: #94a3b8;
+      font-size: 14.5px;
+      max-width: 36ch;
+    }}
+    .login-foot {{ font-size: 12.5px; color: #64748b; }}
+    .login-form-pane {{
+      display: grid;
+      place-items: center;
+      padding: 32px 24px;
+      background: var(--canvas);
+    }}
+    .login-card {{
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 32px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }}
+    .login-card h3 {{
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 700;
+    }}
+    .login-card .sub {{
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }}
+    @media (max-width: 820px) {{
+      .login-layout {{ grid-template-columns: 1fr; }}
+      .login-brand-pane {{ padding: 28px 24px; gap: 20px; }}
+      .login-copy h2 {{ font-size: 22px; }}
+      .login-foot {{ display: none; }}
+    }}
   </style>
 </head>
 <body>
-  <form class="login-box" method="post" action="/admin/login">
-    <div class="login-head">
-      <div class="brand-badge"><span>Я</span></div>
-      <div>
-        <h2>Я-Город · Ноябрьск</h2>
-        <p>Вход в панель редакции</p>
+  <div class="login-layout">
+    <section class="login-brand-pane">
+      <div class="login-brand-top">
+        <img src="/admin/logo.png" alt="Я-Город">
+        <div>
+          <h1>Я-Город</h1>
+          <span>Ноябрьск</span>
+        </div>
       </div>
-    </div>
-    {err_html}
-    <div class="field" style="margin-bottom:14px">
-      <label>Логин</label>
-      <input type="text" name="username" placeholder="admin" required autofocus>
-    </div>
-    <div class="field" style="margin-bottom:20px">
-      <label>Пароль</label>
-      <input type="password" name="password" placeholder="••••••••" required>
-    </div>
-    <button class="btn btn-primary" style="width:100%;padding:12px" type="submit">Войти</button>
-  </form>
+      <div class="login-copy">
+        <h2>Панель редакции городского портала</h2>
+        <p>Управление афишей мероприятий, новостями, сторисами, баннерами и модерация заявок от организаторов.</p>
+      </div>
+      <div class="login-foot">2026 · Я-Город · Ноябрьск</div>
+    </section>
+    <section class="login-form-pane">
+      <form class="login-card" method="post" action="/admin/login">
+        <h3>Вход в систему</h3>
+        <p class="sub">Введите учётные данные редактора</p>
+        {err_html}
+        <div class="field" style="margin-bottom:14px">
+          <label>Логин</label>
+          <input type="text" name="username" placeholder="admin" required autofocus>
+        </div>
+        <div class="field" style="margin-bottom:20px">
+          <label>Пароль</label>
+          <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:10px" type="submit">Войти</button>
+      </form>
+    </section>
+  </div>
 </body>
 </html>"""
         )
@@ -729,29 +905,8 @@ def create_admin_router(
             return RedirectResponse("/admin/login", status_code=303)
 
         active_tab = tab if tab in VALID_TABS else "events"
-
-        events_count = db.query(EventDB).count()
-        news_count = db.query(NewsDB).count()
-        stories_count = db.query(StoryDB).count()
-        auto_stories_count = (
-            db.query(NewsDB).filter(NewsDB.cover_url.isnot(None)).limit(6).count()
-        )
-        banners_count = db.query(BannerDB).count()
-        proposals_count = db.query(ProposalDB).count()
-
-        tabs_meta = [
-            ("events", "Афиша", events_count),
-            ("news", "Новости", news_count),
-            ("stories", "Сторисы", stories_count + auto_stories_count),
-            ("banners", "Баннеры", banners_count),
-            ("proposals", "Заявки", proposals_count),
-        ]
-        tabs_html = "".join(
-            f'<a class="tab {"active" if key == active_tab else ""}" href="/admin?tab={key}">'
-            f'{label} <span class="count {"alert" if key == "proposals" and cnt > 0 else ""}">{cnt}</span></a>'
-            for key, label, cnt in tabs_meta
-        )
-        toast_html = f'<div class="toast">{_esc(msg)}</div>' if msg else ""
+        counts = _get_counts(db)
+        toast_html = f'<div class="toast">{ICONS["check"]}<span>{_esc(msg)}</span></div>' if msg else ""
 
         section_html = ""
         if active_tab == "events":
@@ -772,58 +927,75 @@ def create_admin_router(
                 price_label = "Бесплатно" if e.is_free else (f"от {e.min_price} ₽" if e.min_price else "Платно")
                 rows.append(
                     f"<tr>"
-                    f"<td>{thumb}</td>"
-                    f"<td><strong>{_esc(e.title)}</strong><div class='subtext'>{_esc(e.venue_name)} · {_esc(e.venue_address)}</div></td>"
-                    f"<td><span class='pill'>{_esc(e.category)}</span> <span class='pill pill-dark'>{_esc(e.age_rating)}</span></td>"
-                    f"<td><span class='price-pill'>{_esc(price_label)}</span></td>"
+                    f"<td style='width:76px'>{thumb}</td>"
+                    f"<td><div class='item-title'>{_esc(e.title)}</div>"
+                    f"<div class='item-meta'>{_esc(e.venue_name)} · {_esc(e.venue_address)}</div></td>"
+                    f"<td><span class='badge badge-navy'>{_esc(e.category)}</span> "
+                    f"<span class='badge'>{_esc(e.age_rating)}</span></td>"
+                    f"<td><span class='price-text'>{_esc(price_label)}</span></td>"
                     f"<td><div class='actions'>"
-                    f"<a class='btn btn-outline btn-sm' href='/admin/events/{_esc(e.id)}/edit'>Редактировать</a>"
+                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/events/{_esc(e.id)}/edit'>{ICONS['edit']}<span>Ред.</span></a>"
                     f"<form method='post' action='/admin/events/{_esc(e.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form>"
+                    f"<button class='btn btn-icon btn-icon-danger' title='Удалить' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Фото</th><th>Мероприятие</th><th>Категория</th><th>Цена</th><th>Действия</th>"
+                f"<th>Афиша</th><th>Мероприятие</th><th>Категория</th><th>Цена</th><th style='text-align:right'>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
-                else "<div class='empty'>Мероприятий пока нет</div>"
+                else "<div class='empty'>Мероприятия не найдены</div>"
             )
             section_html = f"""
-            <div class="card">
-              <details class="collapsible">
-                <summary><span>+ Добавить мероприятие</span><span class="subtext">Нажмите, чтобы раскрыть форму</span></summary>
-                <form method="post" action="/admin/events" enctype="multipart/form-data">
-                  <div class="form-grid">
-                    <div class="field"><label>Название *</label><input type="text" name="title" required></div>
-                    <div class="field"><label>Категория</label><select name="category">{cat_options}</select></div>
-                    <div class="field"><label>Возраст</label><select name="age_rating">{age_options}</select></div>
-                    <div class="field"><label>Площадка *</label><input type="text" name="venue_name" required></div>
-                    <div class="field"><label>Адрес *</label><input type="text" name="venue_address" required></div>
-                    <div class="field"><label>Дата проведения</label><input type="date" name="event_date"></div>
-                    <div class="field"><label>Время начала</label><input type="time" name="start_time" value="18:00"></div>
-                    <div class="field"><label>Мин. цена (₽, пусто = бесплатно)</label><input type="number" name="min_price" min="0" placeholder="500"></div>
-                    <div class="field"><label>Ссылка на билеты</label><input type="url" name="ticket_url" placeholder="https://..."></div>
-                    <div class="field"><label>URL обложки</label><input type="url" name="cover_url" placeholder="https://..."></div>
-                    <div class="field"><label>Или загрузить обложку</label><input type="file" name="cover_file" accept="image/*"></div>
-                    <div class="field full"><label>Описание *</label><textarea name="description" required></textarea></div>
-                  </div>
-                  <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Создать мероприятие</button></div>
-                </form>
-              </details>
-            </div>
-            <div class="card">
-              <div class="card-header">
-                <h2>Список мероприятий ({len(events)} из {events_count})</h2>
-                <form class="filters" method="get" action="/admin">
-                  <input type="hidden" name="tab" value="events">
-                  <input type="text" name="q" value="{_esc(q)}" placeholder="Поиск по названию или площадке..." style="width:260px">
-                  <button class="btn btn-outline" type="submit">Найти</button>
-                </form>
+            <div class="page-head">
+              <div>
+                <h1>Афиша мероприятий</h1>
+                <p class="page-sub">Показано {len(events)} из {counts["events"]}</p>
               </div>
-              {table_body}
+              <button class="btn btn-primary" type="button" onclick="toggleComposer('add-event-box')">
+                {ICONS["plus"]}<span>Добавить мероприятие</span>
+              </button>
             </div>
+            {toast_html}
+            <div id="add-event-box" class="composer hidden">
+              <div class="composer-head">
+                <h2>Новое мероприятие</h2>
+                <button class="btn btn-icon" type="button" onclick="toggleComposer('add-event-box')">{ICONS["x"]}</button>
+              </div>
+              <form method="post" action="/admin/events" enctype="multipart/form-data">
+                <div class="form-grid">
+                  <div class="field"><label>Название *</label><input type="text" name="title" required></div>
+                  <div class="field"><label>Категория</label><select name="category">{cat_options}</select></div>
+                  <div class="field"><label>Возраст</label><select name="age_rating">{age_options}</select></div>
+                  <div class="field"><label>Площадка *</label><input type="text" name="venue_name" required></div>
+                  <div class="field"><label>Адрес *</label><input type="text" name="venue_address" required></div>
+                  <div class="field"><label>Дата проведения</label><input type="date" name="event_date"></div>
+                  <div class="field"><label>Время начала</label><input type="time" name="start_time" value="18:00"></div>
+                  <div class="field"><label>Мин. цена (₽, пусто = бесплатно)</label><input type="number" name="min_price" min="0" placeholder="500"></div>
+                  <div class="field"><label>Ссылка на билеты</label><input type="url" name="ticket_url" placeholder="https://..."></div>
+                  <div class="field"><label>URL обложки</label><input type="url" name="cover_url" placeholder="https://..."></div>
+                  <div class="field"><label>Загрузить обложку</label><input type="file" name="cover_file" accept="image/*"></div>
+                  <div class="field full"><label>Описание *</label><textarea name="description" required></textarea></div>
+                </div>
+                <div style="margin-top:16px;display:flex;gap:8px">
+                  <button class="btn btn-primary" type="submit">Опубликовать в афише</button>
+                  <button class="btn btn-secondary" type="button" onclick="toggleComposer('add-event-box')">Отмена</button>
+                </div>
+              </form>
+            </div>
+            <div class="toolbar">
+              <div></div>
+              <form class="search-form" method="get" action="/admin">
+                <input type="hidden" name="tab" value="events">
+                <div class="search-box">
+                  {ICONS["search"]}
+                  <input type="text" name="q" value="{_esc(q)}" placeholder="Поиск по названию или площадке...">
+                </div>
+                <button class="btn btn-secondary" type="submit">Найти</button>
+              </form>
+            </div>
+            <div class="panel">{table_body}</div>
             """
 
         elif active_tab == "news":
@@ -844,73 +1016,90 @@ def create_admin_router(
                 )
                 is_official = n.category == "official"
                 cat_badge = (
-                    '<span class="pill pill-official">Официальная</span>'
+                    '<span class="badge badge-navy">Официальная</span>'
                     if is_official
-                    else '<span class="pill">Городская</span>'
+                    else '<span class="badge badge-accent">Городская</span>'
                 )
-                snippet = (n.content or "")[:110]
-                if len(n.content or "") > 110:
+                snippet = (n.content or "")[:105]
+                if len(n.content or "") > 105:
                     snippet += "…"
                 rows.append(
                     f"<tr>"
-                    f"<td>{thumb}</td>"
-                    f"<td><strong>{_esc(n.title)}</strong><div class='subtext'>{_esc(snippet)}</div></td>"
-                    f"<td>{cat_badge}<div class='subtext' style='margin-top:4px'>{_esc(n.published_at_label)}</div></td>"
+                    f"<td style='width:76px'>{thumb}</td>"
+                    f"<td><div class='item-title'>{_esc(n.title)}</div>"
+                    f"<div class='item-meta'>{_esc(snippet)}</div></td>"
+                    f"<td>{cat_badge}<div class='item-meta'>{_esc(n.published_at_label)}</div></td>"
                     f"<td><div class='actions'>"
-                    f"<a class='btn btn-outline btn-sm' href='/admin/news/{_esc(n.id)}/edit'>Редактировать</a>"
+                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/news/{_esc(n.id)}/edit'>{ICONS['edit']}<span>Ред.</span></a>"
                     f"<form method='post' action='/admin/news/{_esc(n.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form>"
+                    f"<button class='btn btn-icon btn-icon-danger' title='Удалить' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Фото</th><th>Заголовок и текст</th><th>Раздел / Дата</th><th>Действия</th>"
+                f"<th>Фото</th><th>Заголовок и лид</th><th>Раздел и дата</th><th style='text-align:right'>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
-                else "<div class='empty'>Новости по заданному фильтру не найдены</div>"
+                else "<div class='empty'>Новости по этому фильтру не найдены</div>"
             )
+            q_param = f"&q={quote(q)}" if q.strip() else ""
             section_html = f"""
-            <div class="card">
-              <details class="collapsible">
-                <summary><span>+ Добавить новость вручную</span><span class="subtext">Нажмите, чтобы раскрыть форму</span></summary>
-                <form method="post" action="/admin/news" enctype="multipart/form-data">
-                  <div class="form-grid">
-                    <div class="field full"><label>Заголовок *</label><input type="text" name="title" required></div>
-                    <div class="field">
-                      <label>Категория</label>
-                      <select name="category">
-                        <option value="city">Городская</option>
-                        <option value="official">Официальная</option>
-                      </select>
-                    </div>
-                    <div class="field"><label>Дата/время (подпись)</label><input type="text" name="published_at_label" placeholder="8 декабря, 15:00"></div>
-                    <div class="field"><label>Ссылка на источник</label><input type="url" name="external_url" placeholder="https://..."></div>
-                    <div class="field"><label>URL обложки</label><input type="url" name="cover_url" placeholder="https://..."></div>
-                    <div class="field"><label>Или загрузить фото</label><input type="file" name="cover_file" accept="image/*"></div>
-                    <div class="field"><label>URL видео (опционально)</label><input type="url" name="video_url" placeholder="https://..."></div>
-                    <div class="field full"><label>Текст новости</label><textarea name="content" rows="5"></textarea></div>
-                  </div>
-                  <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Опубликовать новость</button></div>
-                </form>
-              </details>
-            </div>
-            <div class="card">
-              <div class="card-header">
-                <h2>Новости ({len(news_items)} из {news_count})</h2>
-                <form class="filters" method="get" action="/admin">
-                  <input type="hidden" name="tab" value="news">
-                  <select name="cat" style="width:auto">
-                    <option value="all" {"selected" if cat == "all" else ""}>Все категории</option>
-                    <option value="city" {"selected" if cat == "city" else ""}>Городские</option>
-                    <option value="official" {"selected" if cat == "official" else ""}>Официальные</option>
-                  </select>
-                  <input type="text" name="q" value="{_esc(q)}" placeholder="Поиск по заголовку..." style="width:220px">
-                  <button class="btn btn-outline" type="submit">Найти</button>
-                </form>
+            <div class="page-head">
+              <div>
+                <h1>Новости города</h1>
+                <p class="page-sub">Показано {len(news_items)} из {counts["news"]}</p>
               </div>
-              {table_body}
+              <button class="btn btn-primary" type="button" onclick="toggleComposer('add-news-box')">
+                {ICONS["plus"]}<span>Добавить новость</span>
+              </button>
             </div>
+            {toast_html}
+            <div id="add-news-box" class="composer hidden">
+              <div class="composer-head">
+                <h2>Новая публикация</h2>
+                <button class="btn btn-icon" type="button" onclick="toggleComposer('add-news-box')">{ICONS["x"]}</button>
+              </div>
+              <form method="post" action="/admin/news" enctype="multipart/form-data">
+                <div class="form-grid">
+                  <div class="field full"><label>Заголовок *</label><input type="text" name="title" required></div>
+                  <div class="field">
+                    <label>Категория</label>
+                    <select name="category">
+                      <option value="city">Городская</option>
+                      <option value="official">Официальная</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Дата и время</label><input type="text" name="published_at_label" placeholder="16 декабря, 15:00"></div>
+                  <div class="field"><label>Ссылка на источник</label><input type="url" name="external_url" placeholder="https://..."></div>
+                  <div class="field"><label>URL обложки</label><input type="url" name="cover_url" placeholder="https://..."></div>
+                  <div class="field"><label>Загрузить фото</label><input type="file" name="cover_file" accept="image/*"></div>
+                  <div class="field"><label>URL видео (опционально)</label><input type="url" name="video_url" placeholder="https://..."></div>
+                  <div class="field full"><label>Текст новости</label><textarea name="content" rows="5"></textarea></div>
+                </div>
+                <div style="margin-top:16px;display:flex;gap:8px">
+                  <button class="btn btn-primary" type="submit">Опубликовать новость</button>
+                  <button class="btn btn-secondary" type="button" onclick="toggleComposer('add-news-box')">Отмена</button>
+                </div>
+              </form>
+            </div>
+            <div class="toolbar">
+              <div class="segmented">
+                <a class="seg-link {"active" if cat == "all" else ""}" href="/admin?tab=news&cat=all{q_param}">Все</a>
+                <a class="seg-link {"active" if cat == "city" else ""}" href="/admin?tab=news&cat=city{q_param}">Городские</a>
+                <a class="seg-link {"active" if cat == "official" else ""}" href="/admin?tab=news&cat=official{q_param}">Официальные</a>
+              </div>
+              <form class="search-form" method="get" action="/admin">
+                <input type="hidden" name="tab" value="news">
+                <input type="hidden" name="cat" value="{_esc(cat)}">
+                <div class="search-box">
+                  {ICONS["search"]}
+                  <input type="text" name="q" value="{_esc(q)}" placeholder="Поиск по заголовку...">
+                </div>
+                <button class="btn btn-secondary" type="submit">Найти</button>
+              </form>
+            </div>
+            <div class="panel">{table_body}</div>
             """
 
         elif active_tab == "stories":
@@ -929,25 +1118,26 @@ def create_admin_router(
                     if s.preview_url
                     else '<div class="thumb"></div>'
                 )
-                kind = '<span class="pill pill-official">Видео</span>' if s.is_video else '<span class="pill">Фото</span>'
+                kind = '<span class="badge badge-navy">Видео</span>' if s.is_video else '<span class="badge badge-accent">Фото</span>'
                 rows.append(
                     f"<tr>"
-                    f"<td>{thumb}</td>"
-                    f"<td><strong>{_esc(s.title)}</strong><div class='subtext'>{_esc((s.description or '')[:100])}</div></td>"
+                    f"<td style='width:76px'>{thumb}</td>"
+                    f"<td><div class='item-title'>{_esc(s.title)}</div>"
+                    f"<div class='item-meta'>{_esc((s.description or '')[:100])}</div></td>"
                     f"<td>{kind}</td>"
                     f"<td><div class='actions'>"
-                    f"<a class='btn btn-outline btn-sm' href='/admin/stories/{_esc(s.id)}/edit'>Редактировать</a>"
+                    f"<a class='btn btn-icon' href='/admin/stories/{_esc(s.id)}/edit'>{ICONS['edit']}<span>Ред.</span></a>"
                     f"<form method='post' action='/admin/stories/{_esc(s.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form>"
+                    f"<button class='btn btn-icon btn-icon-danger' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Превью</th><th>Заголовок</th><th>Формат</th><th>Действия</th>"
+                f"<th>Превью</th><th>Заголовок</th><th>Формат</th><th style='text-align:right'>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
-                else "<div class='empty'>Ручных сторисов пока нет — добавьте свой выше или управляйте автоматическими ниже</div>"
+                else "<div class='empty'>Ручных сторисов нет — добавьте свой кнопкой выше</div>"
             )
             auto_rows = []
             for n in auto_news:
@@ -956,48 +1146,65 @@ def create_admin_router(
                     if n.cover_url
                     else '<div class="thumb"></div>'
                 )
-                kind = '<span class="pill pill-official">Видео</span>' if n.video_url else '<span class="pill">Фото</span>'
+                kind = '<span class="badge badge-navy">Видео</span>' if n.video_url else '<span class="badge badge-accent">Фото</span>'
                 auto_rows.append(
                     f"<tr>"
-                    f"<td>{thumb}</td>"
-                    f"<td><strong>{_esc(n.title)}</strong><div class='subtext'>{_esc(n.published_at_label)}</div></td>"
+                    f"<td style='width:76px'>{thumb}</td>"
+                    f"<td><div class='item-title'>{_esc(n.title)}</div>"
+                    f"<div class='item-meta'>{_esc(n.published_at_label)}</div></td>"
                     f"<td>{kind}</td>"
-                    f"<td><a class='btn btn-outline btn-sm' href='/admin/news/{_esc(n.id)}/edit'>Редактировать новость</a></td>"
+                    f"<td><div class='actions'>"
+                    f"<a class='btn btn-icon' href='/admin/news/{_esc(n.id)}/edit'>{ICONS['edit']}<span>Редактировать новость</span></a>"
+                    f"</div></td>"
                     f"</tr>"
                 )
             auto_table = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Превью</th><th>Заголовок</th><th>Формат</th><th>Действия</th>"
+                f"<th>Превью</th><th>Новость</th><th>Формат</th><th style='text-align:right'>Источник</th>"
                 f"</tr></thead><tbody>{''.join(auto_rows)}</tbody></table></div>"
                 if auto_rows
                 else "<div class='empty'>Автоматических сторисов пока нет</div>"
             )
             section_html = f"""
-            <div class="card">
-              <details class="collapsible">
-                <summary><span>+ Добавить ручной сторис</span><span class="subtext">Нажмите, чтобы раскрыть форму</span></summary>
-                <form method="post" action="/admin/stories" enctype="multipart/form-data">
-                  <div class="form-grid">
-                    <div class="field"><label>Заголовок *</label><input type="text" name="title" required></div>
-                    <div class="field"><label>URL превью</label><input type="url" name="preview_url" placeholder="https://..."></div>
-                    <div class="field"><label>Или загрузить превью</label><input type="file" name="preview_file" accept="image/*"></div>
-                    <div class="field"><label>URL медиа</label><input type="url" name="media_url" placeholder="https://..."></div>
-                    <div class="field"><label>Или загрузить медиа</label><input type="file" name="media_file" accept="image/*,video/*"></div>
-                    <label class="check-row"><input type="checkbox" name="is_video" value="1"> Это видео-сторис</label>
-                    <div class="field full"><label>Описание</label><textarea name="description"></textarea></div>
-                  </div>
-                  <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Добавить сторис</button></div>
-                </form>
-              </details>
+            <div class="page-head">
+              <div>
+                <h1>Сторисы</h1>
+                <p class="page-sub">Ручные подборки и автоматические сторисы из последних новостей</p>
+              </div>
+              <button class="btn btn-primary" type="button" onclick="toggleComposer('add-story-box')">
+                {ICONS["plus"]}<span>Добавить сторис</span>
+              </button>
             </div>
-            <div class="card">
-              <div class="card-header"><h2>Ручные сторисы ({stories_count})</h2></div>
+            {toast_html}
+            <div id="add-story-box" class="composer hidden">
+              <div class="composer-head">
+                <h2>Новый сторис</h2>
+                <button class="btn btn-icon" type="button" onclick="toggleComposer('add-story-box')">{ICONS["x"]}</button>
+              </div>
+              <form method="post" action="/admin/stories" enctype="multipart/form-data">
+                <div class="form-grid">
+                  <div class="field"><label>Заголовок *</label><input type="text" name="title" required></div>
+                  <div class="field"><label>URL превью</label><input type="url" name="preview_url" placeholder="https://..."></div>
+                  <div class="field"><label>Загрузить превью</label><input type="file" name="preview_file" accept="image/*"></div>
+                  <div class="field"><label>URL медиа</label><input type="url" name="media_url" placeholder="https://..."></div>
+                  <div class="field"><label>Загрузить медиа</label><input type="file" name="media_file" accept="image/*,video/*"></div>
+                  <label class="check-row"><input type="checkbox" name="is_video" value="1"> Это видео-сторис</label>
+                  <div class="field full"><label>Описание</label><textarea name="description"></textarea></div>
+                </div>
+                <div style="margin-top:16px;display:flex;gap:8px">
+                  <button class="btn btn-primary" type="submit">Сохранить сторис</button>
+                  <button class="btn btn-secondary" type="button" onclick="toggleComposer('add-story-box')">Отмена</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>Ручные сторисы ({len(stories)})</h2></div>
               {table_body}
             </div>
-            <div class="card">
-              <div class="card-header">
+            <div class="panel">
+              <div class="panel-head">
                 <h2>Автоматические сторисы из новостей ({len(auto_news)})</h2>
-                <span class="subtext">Отображаются в приложении на главной странице</span>
+                <span class="item-meta" style="margin:0">Отображаются в ленте приложения</span>
               </div>
               {auto_table}
             </div>
@@ -1008,45 +1215,65 @@ def create_admin_router(
             rows = []
             for b in banners:
                 thumb = (
-                    f'<img class="thumb" src="{_esc(b.image_url)}" alt="">'
+                    f'<img class="thumb" src="{_esc(proxy_url(b.image_url))}" alt="">'
                     if b.image_url
                     else '<div class="thumb"></div>'
                 )
-                link_html = f"<a href='{_esc(b.target_url)}' target='_blank'>Открыть</a>" if b.target_url else "—"
+                link_html = (
+                    f"<a class='btn btn-icon' href='{_esc(b.target_url)}' target='_blank'>{ICONS['external']}<span>Открыть</span></a>"
+                    if b.target_url
+                    else "<span class='item-meta'>—</span>"
+                )
                 rows.append(
                     f"<tr>"
-                    f"<td>{thumb}</td>"
-                    f"<td><strong>{_esc(b.title)}</strong><div class='subtext'>{_esc(b.subtitle)}</div></td>"
+                    f"<td style='width:76px'>{thumb}</td>"
+                    f"<td><div class='item-title'>{_esc(b.title)}</div>"
+                    f"<div class='item-meta'>{_esc(b.subtitle)}</div></td>"
                     f"<td>{link_html}</td>"
-                    f"<td><form method='post' action='/admin/banners/{_esc(b.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>Удалить</button></form></td>"
+                    f"<td><div class='actions'>"
+                    f"<form method='post' action='/admin/banners/{_esc(b.id)}/delete' style='margin:0'>"
+                    f"<button class='btn btn-icon btn-icon-danger' type='submit'>{ICONS['trash']}</button></form>"
+                    f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Изображение</th><th>Заголовок и подзаголовок</th><th>Ссылка</th><th>Действия</th>"
+                f"<th>Изображение</th><th>Заголовок и подзаголовок</th><th>Ссылка</th><th style='text-align:right'>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
-                else "<div class='empty'>Ручных баннеров пока нет</div>"
+                else "<div class='empty'>Ручных баннеров пока нет — на главной отображаются автобаннеры из афиши</div>"
             )
             section_html = f"""
-            <div class="card">
-              <div class="card-header"><h2>Добавить баннер</h2></div>
+            <div class="page-head">
+              <div>
+                <h1>Баннеры на главной</h1>
+                <p class="page-sub">Активных ручных баннеров: {len(banners)}</p>
+              </div>
+              <button class="btn btn-primary" type="button" onclick="toggleComposer('add-banner-box')">
+                {ICONS["plus"]}<span>Добавить баннер</span>
+              </button>
+            </div>
+            {toast_html}
+            <div id="add-banner-box" class="composer hidden">
+              <div class="composer-head">
+                <h2>Новый баннер</h2>
+                <button class="btn btn-icon" type="button" onclick="toggleComposer('add-banner-box')">{ICONS["x"]}</button>
+              </div>
               <form method="post" action="/admin/banners" enctype="multipart/form-data">
                 <div class="form-grid">
                   <div class="field"><label>Заголовок *</label><input type="text" name="title" required></div>
                   <div class="field"><label>Подзаголовок *</label><input type="text" name="subtitle" required></div>
                   <div class="field"><label>URL картинки</label><input type="url" name="image_url" placeholder="https://..."></div>
-                  <div class="field"><label>Или загрузить картинку</label><input type="file" name="image_file" accept="image/*"></div>
+                  <div class="field"><label>Загрузить картинку</label><input type="file" name="image_file" accept="image/*"></div>
                   <div class="field"><label>Ссылка при клике</label><input type="url" name="target_url" placeholder="https://..."></div>
                 </div>
-                <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Добавить баннер</button></div>
+                <div style="margin-top:16px;display:flex;gap:8px">
+                  <button class="btn btn-primary" type="submit">Опубликовать баннер</button>
+                  <button class="btn btn-secondary" type="button" onclick="toggleComposer('add-banner-box')">Отмена</button>
+                </div>
               </form>
             </div>
-            <div class="card">
-              <div class="card-header"><h2>Баннеры ({banners_count})</h2></div>
-              {table_body}
-            </div>
+            <div class="panel">{table_body}</div>
             """
 
         else:  # proposals
@@ -1072,50 +1299,60 @@ def create_admin_router(
                         date_p = first_s.get("date") or ""
                         time_p = first_s.get("startTime") or first_s.get("start_time") or ""
                 when_str = f"{date_p} {time_p}".strip() or "—"
-                created_str = p.created_at.strftime("%d.%m.%Y %H:%M") if p.created_at else ""
+                created_str = p.created_at.strftime("%d.%m.%Y, %H:%M") if p.created_at else ""
                 files_links = "".join(
-                    f'<a class="btn btn-outline btn-sm" href="/admin/proposals/file/{_esc(os.path.basename(f))}" target="_blank">'
-                    f'{_esc(os.path.basename(f))}</a> '
+                    f'<a class="btn btn-secondary btn-sm" href="/admin/proposals/file/{_esc(os.path.basename(f))}" target="_blank">'
+                    f'{ICONS["external"]}<span>{_esc(os.path.basename(f))}</span></a> '
                     for f in (p.file_urls or [])
                 )
                 cards.append(
-                    f"<div class='proposal-card'>"
-                    f"<div style='display:flex;justify-content:space-between;gap:8px;margin-bottom:6px'>"
-                    f"<span class='pill'>{_esc(category_p)}</span>"
-                    f"<span class='subtext'>{_esc(created_str)}</span></div>"
+                    f"<article class='proposal-card'>"
+                    f"<div class='proposal-top'>"
+                    f"<span class='badge badge-accent'>{_esc(category_p)}</span>"
+                    f"<span class='item-meta' style='margin:0'>{_esc(created_str)}</span></div>"
                     f"<h3>{_esc(title_p)}</h3>"
-                    f"<div class='subtext' style='margin-bottom:8px'>Организатор: <strong>{_esc(organizer)}</strong><br>"
-                    f"Когда: {_esc(when_str)} · Цена: {_esc(price_p)}<br>"
-                    f"Адрес: {_esc(address_p)}<br>"
-                    f"Контакт: {_esc(contact)} · {_esc(phone)}</div>"
-                    f"<p style='font-size:13px;margin:0 0 12px'>{_esc(desc_p[:260])}</p>"
-                    f"{f'<div class=\"actions\" style=\"margin-bottom:12px\">{files_links}</div>' if files_links else ''}"
-                    f"<div class='actions' style='border-top:1px solid var(--border);padding-top:12px'>"
+                    f"<div class='meta-grid'>"
+                    f"<div><span class='meta-k'>Организатор</span><span class='meta-v'>{_esc(organizer)}</span></div>"
+                    f"<div><span class='meta-k'>Дата и время</span><span class='meta-v'>{_esc(when_str)}</span></div>"
+                    f"<div><span class='meta-k'>Стоимость</span><span class='meta-v'>{_esc(price_p)}</span></div>"
+                    f"<div><span class='meta-k'>Адрес</span><span class='meta-v'>{_esc(address_p)}</span></div>"
+                    f"<div style='grid-column:1/-1'><span class='meta-k'>Контактное лицо</span>"
+                    f"<span class='meta-v'>{_esc(contact)} · {_esc(phone)}</span></div>"
+                    f"</div>"
+                    f"<p class='proposal-desc'>{_esc(desc_p[:280])}</p>"
+                    f"{f'<div style=\"display:flex;gap:6px;flex-wrap:wrap\">{files_links}</div>' if files_links else ''}"
+                    f"<div class='proposal-foot'>"
                     f"<form method='post' action='/admin/proposals/{_esc(p.id)}/approve' style='margin:0'>"
-                    f"<button class='btn btn-success btn-sm' type='submit'>✓ Одобрить в афишу</button></form>"
+                    f"<button class='btn btn-success btn-sm' type='submit'>{ICONS['check']}<span>Одобрить в афишу</span></button></form>"
                     f"<form method='post' action='/admin/proposals/{_esc(p.id)}/reject' style='margin:0'>"
-                    f"<button class='btn btn-danger btn-sm' type='submit'>✕ Отклонить</button></form>"
+                    f"<button class='btn btn-danger-ghost btn-sm' type='submit'>{ICONS['x']}<span>Отклонить</span></button></form>"
                     f"</div>"
-                    f"</div>"
+                    f"</article>"
                 )
             body_p = (
                 f"<div class='proposal-grid'>{''.join(cards)}</div>"
                 if cards
-                else "<div class='empty'>Заявок от пользователей пока нет</div>"
+                else "<div class='panel'><div class='empty'>Новых заявок на модерацию нет</div></div>"
             )
             section_html = f"""
-            <div class="card">
-              <div class="card-header"><h2>Заявки на мероприятия ({proposals_count})</h2></div>
-              {body_p}
+            <div class="page-head">
+              <div>
+                <h1>Заявки на модерацию</h1>
+                <p class="page-sub">Ожидают решения: {len(proposals)}</p>
+              </div>
             </div>
+            {toast_html}
+            {body_p}
             """
 
-        content = f"""
-        <nav class="tabs">{tabs_html}</nav>
-        {toast_html}
-        {section_html}
-        """
-        return _render_shell("Панель управления", content)
+        titles = {
+            "events": "Афиша",
+            "news": "Новости",
+            "stories": "Сторисы",
+            "banners": "Баннеры",
+            "proposals": "Заявки",
+        }
+        return _render_shell(titles[active_tab], section_html, active_tab, counts)
 
     @router.get("/admin/news/{item_id}/edit", response_class=HTMLResponse)
     def edit_news_page(item_id: str, request: Request, db: Session = Depends(get_db)):
@@ -1126,20 +1363,22 @@ def create_admin_router(
             raise HTTPException(status_code=404, detail="Новость не найдена")
 
         cover_preview = (
-            f'<div style="margin-bottom:14px"><img src="{_esc(item.cover_url)}" '
-            f'style="max-height:180px;border-radius:12px;border:1px solid var(--border)" alt=""></div>'
+            f'<div style="margin-bottom:16px"><img src="{_esc(proxy_url(item.cover_url))}" '
+            f'style="max-height:180px;border-radius:10px;border:1px solid var(--border)" alt=""></div>'
             if item.cover_url
             else ""
         )
         body = f"""
         <div style="margin-bottom:16px">
-          <a class="btn-back" href="/admin?tab=news">← Назад к новостям</a>
+          <a class="btn btn-secondary btn-sm" href="/admin?tab=news">{ICONS["back"]}<span>Назад к новостям</span></a>
         </div>
-        <div class="card">
-          <div class="card-header">
-            <h2>Редактирование новости</h2>
-            <span class="subtext">ID: {_esc(item.id)}</span>
+        <div class="page-head">
+          <div>
+            <h1>Редактирование новости</h1>
+            <p class="page-sub">ID: {_esc(item.id)}</p>
           </div>
+        </div>
+        <div class="composer">
           {cover_preview}
           <form method="post" action="/admin/news/{_esc(item.id)}/edit" enctype="multipart/form-data">
             <div class="form-grid">
@@ -1155,7 +1394,7 @@ def create_admin_router(
                 </select>
               </div>
               <div class="field">
-                <label>Дата / время публикации</label>
+                <label>Дата и время публикации</label>
                 <input type="text" name="published_at_label" value="{_esc(item.published_at_label)}" required>
               </div>
               <div class="field full">
@@ -1167,7 +1406,7 @@ def create_admin_router(
                 <input type="url" name="cover_url" value="{_esc(item.cover_url or '')}">
               </div>
               <div class="field">
-                <label>Загрузить новую обложку (заменит URL)</label>
+                <label>Загрузить новую обложку</label>
                 <input type="file" name="cover_file" accept="image/*">
               </div>
               <div class="field full">
@@ -1179,14 +1418,14 @@ def create_admin_router(
                 <textarea name="content" rows="10">{_esc(item.content or '')}</textarea>
               </div>
             </div>
-            <div class="actions" style="margin-top:18px">
+            <div style="margin-top:18px;display:flex;gap:8px">
               <button class="btn btn-primary" type="submit">Сохранить изменения</button>
-              <a class="btn btn-outline" href="/admin?tab=news">Отмена</a>
+              <a class="btn btn-secondary" href="/admin?tab=news">Отмена</a>
             </div>
           </form>
         </div>
         """
-        return _render_shell("Редактирование новости", body)
+        return _render_shell("Редактирование новости", body, "news", _get_counts(db))
 
     @router.post("/admin/news/{item_id}/edit")
     async def update_news(
@@ -1417,20 +1656,22 @@ def create_admin_router(
             for a in AGE_RATINGS
         )
         cover_preview = (
-            f'<div style="margin-bottom:14px"><img src="{_esc(proxy_url(item.cover_url))}" '
-            f'style="max-height:180px;border-radius:12px;border:1px solid var(--border)" alt=""></div>'
+            f'<div style="margin-bottom:16px"><img src="{_esc(proxy_url(item.cover_url))}" '
+            f'style="max-height:180px;border-radius:10px;border:1px solid var(--border)" alt=""></div>'
             if item.cover_url
             else ""
         )
         body = f"""
         <div style="margin-bottom:16px">
-          <a class="btn-back" href="/admin?tab=events">← Назад к афише</a>
+          <a class="btn btn-secondary btn-sm" href="/admin?tab=events">{ICONS["back"]}<span>Назад к афише</span></a>
         </div>
-        <div class="card">
-          <div class="card-header">
-            <h2>Редактирование мероприятия</h2>
-            <span class="subtext">ID: {_esc(item.id)}</span>
+        <div class="page-head">
+          <div>
+            <h1>Редактирование мероприятия</h1>
+            <p class="page-sub">ID: {_esc(item.id)}</p>
           </div>
+        </div>
+        <div class="composer">
           {cover_preview}
           <form method="post" action="/admin/events/{_esc(item.id)}/edit" enctype="multipart/form-data">
             <div class="form-grid">
@@ -1449,14 +1690,14 @@ def create_admin_router(
               <div class="field"><label>Загрузить новую обложку</label><input type="file" name="cover_file" accept="image/*"></div>
               <div class="field full"><label>Описание *</label><textarea name="description" rows="8" required>{_esc(item.description or '')}</textarea></div>
             </div>
-            <div class="actions" style="margin-top:18px">
+            <div style="margin-top:18px;display:flex;gap:8px">
               <button class="btn btn-primary" type="submit">Сохранить изменения</button>
-              <a class="btn btn-outline" href="/admin?tab=events">Отмена</a>
+              <a class="btn btn-secondary" href="/admin?tab=events">Отмена</a>
             </div>
           </form>
         </div>
         """
-        return _render_shell("Редактирование мероприятия", body)
+        return _render_shell("Редактирование мероприятия", body, "events", _get_counts(db))
 
     @router.post("/admin/events/{item_id}/edit")
     async def update_event(
@@ -1522,10 +1763,15 @@ def create_admin_router(
 
         body = f"""
         <div style="margin-bottom:16px">
-          <a class="btn-back" href="/admin?tab=stories">← Назад к сторисам</a>
+          <a class="btn btn-secondary btn-sm" href="/admin?tab=stories">{ICONS["back"]}<span>Назад к сторисам</span></a>
         </div>
-        <div class="card">
-          <div class="card-header"><h2>Редактирование сториса</h2></div>
+        <div class="page-head">
+          <div>
+            <h1>Редактирование сториса</h1>
+            <p class="page-sub">ID: {_esc(item.id)}</p>
+          </div>
+        </div>
+        <div class="composer">
           <form method="post" action="/admin/stories/{_esc(item.id)}/edit" enctype="multipart/form-data">
             <div class="form-grid">
               <div class="field full"><label>Заголовок *</label><input type="text" name="title" value="{_esc(item.title)}" required></div>
@@ -1536,14 +1782,14 @@ def create_admin_router(
               <label class="check-row"><input type="checkbox" name="is_video" value="1" {"checked" if item.is_video else ""}> Это видео-сторис</label>
               <div class="field full"><label>Описание</label><textarea name="description" rows="5">{_esc(item.description or '')}</textarea></div>
             </div>
-            <div class="actions" style="margin-top:18px">
+            <div style="margin-top:18px;display:flex;gap:8px">
               <button class="btn btn-primary" type="submit">Сохранить изменения</button>
-              <a class="btn btn-outline" href="/admin?tab=stories">Отмена</a>
+              <a class="btn btn-secondary" href="/admin?tab=stories">Отмена</a>
             </div>
           </form>
         </div>
         """
-        return _render_shell("Редактирование сториса", body)
+        return _render_shell("Редактирование сториса", body, "stories", _get_counts(db))
 
     @router.post("/admin/stories/{item_id}/edit")
     async def update_story(
