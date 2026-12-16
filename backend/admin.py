@@ -51,37 +51,69 @@ def _esc(val: object) -> str:
 def _base_styles() -> str:
     return """
     :root {
-      --navy-900: #162240;
-      --navy-800: #1d2c50;
-      --navy-700: #273f69;
+      --bg-top: #426fad;
+      --bg-mid1: #273f69;
+      --bg-dark: #162240;
+      --bg-mid2: #1d2c50;
+      --bg-bottom: #39518c;
+      --ice: #d8e7f6;
+      --ice-soft: #e6f0fa;
+      --card-white: #ffffff;
+      --badge-dark: #383850;
+      --ticket-blue: #84b2d2;
+      --age-bg: #ced0df;
       --cyan: #18f0ff;
       --blue: #007ee6;
-      --bg: #f1f5fb;
-      --surface: #ffffff;
-      --border: #dde5f0;
-      --text: #141c2f;
-      --muted: #64748b;
+      --text: #0f172a;
+      --muted: #51607a;
+      --border: rgba(22, 34, 64, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.22);
       --danger: #dc2626;
-      --success: #059669;
+      --success: #047857;
     }
     * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid1) 12%, var(--bg-dark) 38%, var(--bg-mid2) 62%, var(--bg-bottom) 100%);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.45;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1100px;
+      height: 440px;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 46% 52% at 28% 36%, rgba(24, 240, 255, 0.24) 0%, rgba(24, 240, 255, 0) 72%),
+        radial-gradient(ellipse 48% 58% at 62% 28%, rgba(56, 232, 198, 0.20) 0%, rgba(56, 232, 198, 0) 70%),
+        radial-gradient(ellipse 55% 45% at 50% 60%, rgba(0, 126, 230, 0.18) 0%, rgba(0, 126, 230, 0) 75%);
+      filter: blur(26px);
     }
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
     .topbar {
-      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(22, 34, 64, 0.58);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
       color: #fff;
-      padding: 16px 24px;
-      box-shadow: 0 4px 18px rgba(22, 34, 64, 0.18);
+      padding: 14px 24px;
     }
     .topbar-inner {
-      max-width: 1180px;
+      max-width: 1200px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -92,30 +124,51 @@ def _base_styles() -> str:
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      color: #fff;
+      text-decoration: none;
     }
+    .brand:hover { text-decoration: none; opacity: 0.96; }
     .brand-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: radial-gradient(circle at 50% 100%, var(--cyan), var(--blue));
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 18px;
       color: #fff;
-      box-shadow: 0 4px 12px rgba(24, 240, 255, 0.25);
+      overflow: hidden;
+      flex-shrink: 0;
     }
+    .brand-badge::after {
+      content: "";
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      bottom: -8px;
+      height: 16px;
+      background: var(--cyan);
+      filter: blur(9px);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .brand-badge span { position: relative; z-index: 1; }
     .brand h1 {
       margin: 0;
       font-size: 18px;
       font-weight: 700;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.1px;
+      color: #fff;
     }
-    .brand span {
+    .brand small {
       display: block;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.72);
+      color: rgba(216, 231, 246, 0.78);
+      font-weight: 400;
     }
     .topbar-actions {
       display: flex;
@@ -124,70 +177,100 @@ def _base_styles() -> str:
       flex-wrap: wrap;
     }
     .wrap {
-      max-width: 1180px;
-      margin: 22px auto 48px;
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 24px auto 56px;
       padding: 0 20px;
     }
     .tabs {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
-      background: var(--surface);
-      padding: 8px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      box-shadow: 0 2px 10px rgba(22, 34, 64, 0.04);
+      margin-bottom: 22px;
+      background: rgba(24, 30, 83, 0.28);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding: 6px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 28px rgba(8, 15, 36, 0.22);
     }
     .tab {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 9px 15px;
-      border-radius: 10px;
+      padding: 10px 16px;
+      border-radius: 13px;
       font-weight: 600;
       font-size: 14px;
-      color: var(--muted);
-      transition: background 0.15s, color 0.15s;
+      color: rgba(255, 255, 255, 0.78);
+      border: 1px solid transparent;
+      overflow: hidden;
+      transition: background 0.18s, color 0.18s, border-color 0.18s;
     }
     .tab:hover {
-      background: #eef4fc;
-      color: var(--navy-900);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
       text-decoration: none;
     }
     .tab.active {
-      background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+      background: rgba(6, 12, 43, 0.36);
+      border-color: rgba(255, 255, 255, 0.28);
       color: #fff;
     }
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 20%;
+      right: 20%;
+      bottom: -10px;
+      height: 16px;
+      background: var(--cyan);
+      filter: blur(10px);
+      opacity: 0.72;
+      pointer-events: none;
+    }
     .tab .count {
+      position: relative;
+      z-index: 1;
       font-size: 11px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(100, 116, 139, 0.14);
-      color: var(--navy-900);
+      background: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.92);
     }
     .tab.active .count {
-      background: rgba(24, 240, 255, 0.22);
+      background: rgba(24, 240, 255, 0.20);
+      color: var(--cyan);
+    }
+    .tab .count.alert {
+      background: rgba(24, 240, 255, 0.24);
       color: var(--cyan);
     }
     .toast {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
-      padding: 12px 16px;
-      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.18);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #ecfdf5;
+      padding: 13px 18px;
+      border-radius: 16px;
       margin-bottom: 18px;
       font-weight: 600;
       font-size: 14px;
+      box-shadow: 0 8px 22px rgba(8, 15, 36, 0.18);
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 22px;
+      background: var(--ice);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: 22px;
+      padding: 22px 24px;
       margin-bottom: 20px;
-      box-shadow: 0 2px 10px rgba(22, 34, 64, 0.04);
+      box-shadow:
+        0 18px 40px rgba(8, 15, 36, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
     }
     .card-header {
       display: flex;
@@ -199,60 +282,101 @@ def _base_styles() -> str:
     }
     .card h2 {
       margin: 0;
-      font-size: 17px;
-      color: var(--navy-900);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--bg-dark);
     }
     .subtext {
       color: var(--muted);
       font-size: 13px;
     }
     .btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       border: 0;
-      border-radius: 10px;
-      padding: 9px 16px;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
-      transition: opacity 0.15s, transform 0.1s;
+      overflow: hidden;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
     }
-    .btn:hover { opacity: 0.92; text-decoration: none; }
-    .btn:active { transform: scale(0.99); }
+    .btn:hover { opacity: 0.94; text-decoration: none; }
+    .btn:active { transform: scale(0.985); }
     .btn-primary {
-      background: radial-gradient(ellipse at 50% 100%, #12d5fa 0%, #069cef 45%, #007ee6 100%);
+      background: var(--blue);
       color: #fff;
+      box-shadow: 0 6px 18px rgba(0, 126, 230, 0.32);
+    }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      bottom: -11px;
+      height: 18px;
+      background: var(--cyan);
+      filter: blur(11px);
+      opacity: 0.78;
+      pointer-events: none;
     }
     .btn-ghost {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      border-radius: 12px;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+    }
+    .btn-back:hover {
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
     }
     .btn-outline {
-      background: #fff;
-      color: var(--navy-900);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--bg-dark);
+      border: 1px solid rgba(22, 34, 64, 0.16);
     }
+    .btn-outline:hover { background: #fff; }
     .btn-danger {
-      background: #fee2e2;
-      color: var(--danger);
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+      border: 1px solid rgba(220, 38, 38, 0.18);
     }
+    .btn-danger:hover { background: rgba(220, 38, 38, 0.18); }
     .btn-success {
-      background: #d1fae5;
+      background: rgba(5, 150, 105, 0.15);
       color: #065f46;
+      border: 1px solid rgba(5, 150, 105, 0.24);
     }
+    .btn-success:hover { background: rgba(5, 150, 105, 0.22); }
     .btn-sm {
-      padding: 6px 11px;
+      padding: 6px 12px;
       font-size: 12px;
-      border-radius: 8px;
+      border-radius: 10px;
     }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
     .field {
       display: flex;
@@ -263,23 +387,31 @@ def _base_styles() -> str:
     .field label {
       font-size: 12px;
       font-weight: 600;
-      color: var(--muted);
+      color: var(--bg-mid2);
     }
     input[type="text"], input[type="url"], input[type="number"], input[type="date"],
     input[type="time"], input[type="password"], select, textarea {
       width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid rgba(22, 34, 64, 0.18);
+      border-radius: 12px;
       font: inherit;
       font-size: 14px;
       background: #fff;
       color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="file"] {
+      padding: 7px 10px;
+      border: 1px dashed rgba(22, 34, 64, 0.25);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.65);
+      font-size: 13px;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(0, 126, 230, 0.12);
+      box-shadow: 0 0 0 3px rgba(0, 126, 230, 0.18);
     }
     textarea { min-height: 96px; resize: vertical; }
     .check-row {
@@ -288,21 +420,33 @@ def _base_styles() -> str:
       gap: 8px;
       padding-top: 22px;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
+      color: var(--bg-dark);
     }
     .check-row input { width: auto; }
     details.collapsible summary {
       cursor: pointer;
       font-weight: 700;
-      color: var(--navy-900);
+      font-size: 15px;
+      color: var(--bg-dark);
       list-style: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
     details.collapsible summary::-webkit-details-marker { display: none; }
-    details.collapsible[open] summary { margin-bottom: 16px; }
-    .table-wrap { overflow-x: auto; }
+    details.collapsible[open] summary {
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -310,45 +454,61 @@ def _base_styles() -> str:
     }
     th {
       text-align: left;
-      font-size: 12px;
+      font-size: 11px;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
       color: var(--muted);
-      padding: 10px 12px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
-      background: #f8fafd;
+      background: rgba(216, 231, 246, 0.55);
     }
     td {
-      padding: 12px;
-      border-bottom: 1px solid #edf2f7;
+      padding: 13px 14px;
+      border-bottom: 1px solid rgba(22, 34, 64, 0.08);
       vertical-align: middle;
     }
+    tbody tr { transition: background 0.14s ease; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.75); }
     tr:last-child td { border-bottom: 0; }
     .thumb {
-      width: 56px;
-      height: 40px;
-      border-radius: 8px;
+      width: 60px;
+      height: 44px;
+      border-radius: 10px;
       object-fit: cover;
-      background: #e2e8f0;
+      background: var(--bg-mid2);
       display: block;
+      box-shadow: 0 2px 6px rgba(22, 34, 64, 0.16);
     }
     .pill {
       display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 10px;
       font-weight: 700;
-      background: #e0f2fe;
-      color: #0369a1;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      background: var(--badge-dark);
+      color: var(--cyan);
       white-space: nowrap;
     }
     .pill-dark {
-      background: #e2e8f0;
-      color: #1e293b;
+      background: var(--age-bg);
+      color: var(--text);
     }
     .pill-official {
-      background: #ede9fe;
-      color: #5b21b6;
+      background: var(--bg-mid2);
+      color: #8beeff;
+    }
+    .price-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--ticket-blue);
+      color: var(--text);
+      white-space: nowrap;
     }
     .actions {
       display: flex;
@@ -364,25 +524,34 @@ def _base_styles() -> str:
     }
     .proposal-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 16px;
     }
     .proposal-card {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      background: #fafcff;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: 0 6px 18px rgba(22, 34, 64, 0.08);
     }
     .proposal-card h3 {
-      margin: 0 0 6px;
-      font-size: 15px;
-      color: var(--navy-900);
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--bg-dark);
     }
     .empty {
       text-align: center;
-      padding: 36px 16px;
+      padding: 40px 16px;
       color: var(--muted);
       font-size: 14px;
+    }
+    @media (max-width: 680px) {
+      .topbar { padding: 12px 16px; }
+      .wrap { padding: 0 12px; margin-top: 16px; }
+      .card { padding: 16px; border-radius: 18px; }
+      .tab { padding: 8px 12px; font-size: 13px; }
+      .proposal-grid { grid-template-columns: 1fr; }
     }
     """
 
@@ -395,18 +564,21 @@ def _render_shell(title: str, body: str) -> HTMLResponse:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{_esc(title)} — Я-Город Админка</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>{_base_styles()}</style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-badge">Я</div>
+      <a class="brand" href="/admin">
+        <div class="brand-badge"><span>Я</span></div>
         <div>
-          <h1>Я-Город · Ноябрьск</h1>
-          <span>Панель управления контентом</span>
+          <h1>Ноябрьск · Я-Город</h1>
+          <small>Панель управления контентом</small>
         </div>
-      </div>
+      </a>
       <div class="topbar-actions">
         <form method="post" action="/admin/parser/run" style="margin:0">
           <button class="btn btn-primary" type="submit">Обновить парсер</button>
@@ -468,52 +640,63 @@ def create_admin_router(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Вход — Я-Город Админка</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     {_base_styles()}
     body {{
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: linear-gradient(180deg, #426fad 0%, #273f69 18%, #162240 50%, #39518c 100%);
       padding: 20px;
     }}
     .login-box {{
+      position: relative;
+      z-index: 1;
       width: 100%;
-      max-width: 380px;
-      background: #fff;
-      padding: 28px;
-      border-radius: 20px;
-      box-shadow: 0 20px 50px rgba(8, 15, 36, 0.35);
+      max-width: 400px;
+      background: var(--ice);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      padding: 30px;
+      border-radius: 24px;
+      box-shadow:
+        0 24px 60px rgba(8, 15, 36, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
     }}
     .login-head {{
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
+      gap: 14px;
+      margin-bottom: 22px;
     }}
-    .login-head h2 {{ margin: 0; font-size: 20px; color: var(--navy-900); }}
+    .login-head .brand-badge {{
+      background: var(--bg-dark);
+      border-color: rgba(24, 240, 255, 0.35);
+    }}
+    .login-head h2 {{ margin: 0; font-size: 20px; font-weight: 700; color: var(--bg-dark); }}
     .login-head p {{ margin: 2px 0 0; font-size: 13px; color: var(--muted); }}
   </style>
 </head>
 <body>
   <form class="login-box" method="post" action="/admin/login">
     <div class="login-head">
-      <div class="brand-badge">Я</div>
+      <div class="brand-badge"><span>Я</span></div>
       <div>
-        <h2>Я-Город Админка</h2>
-        <p>Вход для редакторов</p>
+        <h2>Я-Город · Ноябрьск</h2>
+        <p>Вход в панель редакции</p>
       </div>
     </div>
     {err_html}
-    <div class="field" style="margin-bottom:12px">
+    <div class="field" style="margin-bottom:14px">
       <label>Логин</label>
       <input type="text" name="username" placeholder="admin" required autofocus>
     </div>
-    <div class="field" style="margin-bottom:18px">
+    <div class="field" style="margin-bottom:20px">
       <label>Пароль</label>
       <input type="password" name="password" placeholder="••••••••" required>
     </div>
-    <button class="btn btn-primary" style="width:100%;padding:11px" type="submit">Войти</button>
+    <button class="btn btn-primary" style="width:100%;padding:12px" type="submit">Войти</button>
   </form>
 </body>
 </html>"""
@@ -565,7 +748,7 @@ def create_admin_router(
         ]
         tabs_html = "".join(
             f'<a class="tab {"active" if key == active_tab else ""}" href="/admin?tab={key}">'
-            f'{label} <span class="count">{cnt}</span></a>'
+            f'{label} <span class="count {"alert" if key == "proposals" and cnt > 0 else ""}">{cnt}</span></a>'
             for key, label, cnt in tabs_meta
         )
         toast_html = f'<div class="toast">{_esc(msg)}</div>' if msg else ""
@@ -592,7 +775,7 @@ def create_admin_router(
                     f"<td>{thumb}</td>"
                     f"<td><strong>{_esc(e.title)}</strong><div class='subtext'>{_esc(e.venue_name)} · {_esc(e.venue_address)}</div></td>"
                     f"<td><span class='pill'>{_esc(e.category)}</span> <span class='pill pill-dark'>{_esc(e.age_rating)}</span></td>"
-                    f"<td>{_esc(price_label)}</td>"
+                    f"<td><span class='price-pill'>{_esc(price_label)}</span></td>"
                     f"<td><div class='actions'>"
                     f"<a class='btn btn-outline btn-sm' href='/admin/events/{_esc(e.id)}/edit'>Редактировать</a>"
                     f"<form method='post' action='/admin/events/{_esc(e.id)}/delete' style='margin:0'>"
@@ -950,7 +1133,7 @@ def create_admin_router(
         )
         body = f"""
         <div style="margin-bottom:16px">
-          <a class="btn btn-outline" href="/admin?tab=news">← Назад к новостям</a>
+          <a class="btn-back" href="/admin?tab=news">← Назад к новостям</a>
         </div>
         <div class="card">
           <div class="card-header">
@@ -1241,7 +1424,7 @@ def create_admin_router(
         )
         body = f"""
         <div style="margin-bottom:16px">
-          <a class="btn btn-outline" href="/admin?tab=events">← Назад к афише</a>
+          <a class="btn-back" href="/admin?tab=events">← Назад к афише</a>
         </div>
         <div class="card">
           <div class="card-header">
@@ -1339,7 +1522,7 @@ def create_admin_router(
 
         body = f"""
         <div style="margin-bottom:16px">
-          <a class="btn btn-outline" href="/admin?tab=stories">← Назад к сторисам</a>
+          <a class="btn-back" href="/admin?tab=stories">← Назад к сторисам</a>
         </div>
         <div class="card">
           <div class="card-header"><h2>Редактирование сториса</h2></div>
