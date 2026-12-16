@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from admin_assets import LOGO_YA_PNG
+from admin_assets import LOGIN_BG_JPG, LOGO_YA_PNG
 from media import proxy_url
 
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
@@ -747,6 +747,14 @@ def create_admin_router(
             headers={"Cache-Control": "public, max-age=86400"},
         )
 
+    @router.get("/admin/login-bg.jpg")
+    def admin_login_bg():
+        return Response(
+            content=LOGIN_BG_JPG,
+            media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
     @router.get("/admin/login", response_class=HTMLResponse)
     def login_page(error: str = ""):
         err_html = (
@@ -775,7 +783,10 @@ def create_admin_router(
       min-height: 100vh;
     }}
     .login-brand-pane {{
-      background: var(--rail-bg);
+      background:
+        linear-gradient(180deg, rgba(14, 23, 46, 0.56) 0%, rgba(14, 23, 46, 0.34) 44%, rgba(14, 23, 46, 0.88) 100%),
+        url('/admin/login-bg.jpg') center center / cover no-repeat;
+      background-color: var(--rail-bg);
       color: #fff;
       padding: 48px;
       display: flex;
@@ -791,23 +802,26 @@ def create_admin_router(
       width: 48px;
       height: 48px;
       border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }}
-    .login-brand-top h1 {{ margin: 0; font-size: 20px; font-weight: 700; }}
-    .login-brand-top span {{ font-size: 13px; color: #94a3b8; }}
+    .login-brand-top h1 {{ margin: 0; font-size: 20px; font-weight: 700; text-shadow: 0 1px 10px rgba(10, 18, 38, 0.45); }}
+    .login-brand-top span {{ font-size: 13px; color: rgba(226, 232, 240, 0.9); }}
     .login-copy h2 {{
       margin: 0 0 10px;
       font-size: 28px;
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.2;
+      text-shadow: 0 2px 14px rgba(10, 18, 38, 0.55);
     }}
     .login-copy p {{
       margin: 0;
-      color: #94a3b8;
+      color: rgba(241, 245, 249, 0.9);
       font-size: 14.5px;
-      max-width: 36ch;
+      max-width: 38ch;
+      text-shadow: 0 1px 10px rgba(10, 18, 38, 0.5);
     }}
-    .login-foot {{ font-size: 12.5px; color: #64748b; }}
+    .login-foot {{ font-size: 12.5px; color: rgba(203, 213, 225, 0.78); }}
     .login-form-pane {{
       display: grid;
       place-items: center;
