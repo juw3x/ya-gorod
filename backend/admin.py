@@ -245,8 +245,8 @@ def _base_styles() -> str:
     /* Main Workspace */
     .workspace {
       padding: 28px 36px 56px;
-      max-width: 1160px;
       width: 100%;
+      min-width: 0;
     }
     .page-head {
       display: flex;
@@ -404,7 +404,7 @@ def _base_styles() -> str:
     }
     .search-box input {
       padding-left: 32px;
-      width: 260px;
+      width: 300px;
     }
 
     /* Surface & Table */
@@ -925,11 +925,26 @@ def create_admin_router(
                     else '<div class="thumb"></div>'
                 )
                 price_label = "Бесплатно" if e.is_free else (f"от {e.min_price} ₽" if e.min_price else "Платно")
+                when_label = "—"
+                if isinstance(e.sessions, list) and e.sessions:
+                    s0 = e.sessions[0]
+                    if isinstance(s0, dict):
+                        d_raw = str(s0.get("date") or "").strip()
+                        t_raw = str(s0.get("start_time") or s0.get("startTime") or "").strip()
+                        if d_raw:
+                            try:
+                                d_fmt = datetime.strptime(d_raw[:10], "%Y-%m-%d").strftime("%d.%m.%Y")
+                            except ValueError:
+                                d_fmt = d_raw
+                            when_label = f"{d_fmt}, {t_raw}" if t_raw else d_fmt
+                elif e.period_start:
+                    when_label = f"{e.period_start} — {e.period_end or ''}".strip(" —")
                 rows.append(
                     f"<tr>"
                     f"<td style='width:76px'>{thumb}</td>"
                     f"<td><div class='item-title'>{_esc(e.title)}</div>"
                     f"<div class='item-meta'>{_esc(e.venue_name)} · {_esc(e.venue_address)}</div></td>"
+                    f"<td><span class='item-meta' style='margin:0;color:var(--ink);font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums'>{_esc(when_label)}</span></td>"
                     f"<td><span class='badge badge-navy'>{_esc(e.category)}</span> "
                     f"<span class='badge'>{_esc(e.age_rating)}</span></td>"
                     f"<td><span class='price-text'>{_esc(price_label)}</span></td>"
@@ -942,7 +957,7 @@ def create_admin_router(
                 )
             table_body = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Афиша</th><th>Мероприятие</th><th>Категория</th><th>Цена</th><th style='text-align:right'>Действия</th>"
+                f"<th>Афиша</th><th>Мероприятие</th><th>Дата и время</th><th>Категория</th><th>Цена</th><th style='text-align:right'>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
                 else "<div class='empty'>Мероприятия не найдены</div>"
