@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import html
+import json
 import os
 import secrets
 import uuid
@@ -184,10 +185,10 @@ def _base_styles() -> str:
       text-decoration: none;
     }
     .nav-item.active {
-      background: var(--rail-active);
+      background: var(--accent);
       color: #fff;
     }
-    .nav-item.active svg { color: #38bdf8; }
+    .nav-item.active svg { color: #fff; }
     .nav-count {
       margin-left: auto;
       font-size: 11.5px;
@@ -199,8 +200,8 @@ def _base_styles() -> str:
       color: #94a3b8;
     }
     .nav-item.active .nav-count {
-      background: rgba(56, 189, 248, 0.18);
-      color: #7dd3fc;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
     }
     .nav-count.has-pending {
       background: var(--accent);
@@ -613,6 +614,150 @@ def _base_styles() -> str:
       font-size: 14px;
     }
 
+    /* Status & Category Pills */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+    .cat-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .cat-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #e9eef5;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      transition: background 0.14s, color 0.14s;
+    }
+    .cat-pill:hover {
+      background: #dce4f0;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .cat-pill.active {
+      background: var(--rail-bg);
+      color: #fff;
+    }
+
+    /* Selectable rows & Right Preview Drawer */
+    tbody tr.preview-row { cursor: pointer; }
+    tbody tr.preview-row.selected { background: #eff6ff; }
+    .preview-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 370px;
+      max-width: 92vw;
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.10);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .preview-drawer.open { transform: translateX(0); }
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .preview-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .preview-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .preview-cover {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      background: var(--rail-bg);
+      display: block;
+    }
+    .preview-content {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .preview-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .preview-meta {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+    .preview-price {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .preview-desc {
+      margin: 6px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+    .preview-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
     @media (max-width: 860px) {
       .app-shell { grid-template-columns: 1fr; }
       .sidebar {
@@ -686,11 +831,100 @@ def _render_shell(
     </aside>
     <main class="workspace">{body}</main>
   </div>
+  <aside id="preview-drawer" class="preview-drawer" aria-hidden="true">
+    <div class="preview-head">
+      <h2>Предпросмотр</h2>
+      <button class="btn btn-icon" type="button" onclick="closePreview()" title="Закрыть">{ICONS["x"]}</button>
+    </div>
+    <div class="preview-body">
+      <div class="preview-card">
+        <img id="pv-cover" class="preview-cover hidden" src="" alt="">
+        <div class="preview-content">
+          <div id="pv-badges" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <h3 id="pv-title" class="preview-title"></h3>
+          <div id="pv-meta" class="preview-meta"></div>
+          <div id="pv-price" class="preview-price hidden"></div>
+          <a id="pv-cta" class="btn btn-primary hidden" href="#" target="_blank" style="width:100%;margin-top:2px">Открыть</a>
+          <p id="pv-desc" class="preview-desc"></p>
+        </div>
+      </div>
+    </div>
+    <div class="preview-foot">
+      <a id="pv-edit" class="btn btn-secondary" href="#" style="flex:1">{ICONS["edit"]}<span>Редактировать</span></a>
+    </div>
+  </aside>
   <script>
     function toggleComposer(id) {{
       var el = document.getElementById(id);
       if (el) el.classList.toggle('hidden');
     }}
+    function closePreview() {{
+      var d = document.getElementById('preview-drawer');
+      if (d) {{
+        d.classList.remove('open');
+        d.setAttribute('aria-hidden', 'true');
+      }}
+      document.querySelectorAll('tr.preview-row.selected').forEach(function(r) {{
+        r.classList.remove('selected');
+      }});
+    }}
+    function openPreview(row) {{
+      var raw = row.getAttribute('data-preview');
+      if (!raw) return;
+      var data;
+      try {{ data = JSON.parse(raw); }} catch (e) {{ return; }}
+      document.querySelectorAll('tr.preview-row.selected').forEach(function(r) {{
+        r.classList.remove('selected');
+      }});
+      row.classList.add('selected');
+
+      var cover = document.getElementById('pv-cover');
+      if (data.cover) {{
+        cover.src = data.cover;
+        cover.classList.remove('hidden');
+      }} else {{
+        cover.classList.add('hidden');
+      }}
+      var badges = document.getElementById('pv-badges');
+      badges.innerHTML = '';
+      (data.badges || []).forEach(function(b) {{
+        var span = document.createElement('span');
+        span.className = 'badge';
+        span.textContent = b;
+        badges.appendChild(span);
+      }});
+      document.getElementById('pv-title').textContent = data.title || '';
+      document.getElementById('pv-meta').textContent = data.meta || '';
+      var priceEl = document.getElementById('pv-price');
+      if (data.price) {{
+        priceEl.textContent = data.price;
+        priceEl.classList.remove('hidden');
+      }} else {{
+        priceEl.classList.add('hidden');
+      }}
+      var cta = document.getElementById('pv-cta');
+      if (data.ctaUrl) {{
+        cta.href = data.ctaUrl;
+        cta.textContent = data.ctaLabel || 'Открыть';
+        cta.classList.remove('hidden');
+      }} else {{
+        cta.classList.add('hidden');
+      }}
+      document.getElementById('pv-desc').textContent = data.desc || '';
+      document.getElementById('pv-edit').href = data.editUrl || '#';
+
+      var drawer = document.getElementById('preview-drawer');
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+    }}
+    document.addEventListener('click', function(ev) {{
+      if (ev.target.closest('a, button, form, input')) return;
+      var row = ev.target.closest('tr.preview-row');
+      if (row) openPreview(row);
+    }});
+    document.addEventListener('keydown', function(ev) {{
+      if (ev.key === 'Escape') closePreview();
+    }});
   </script>
 </body>
 </html>"""
@@ -720,6 +954,23 @@ def create_admin_router(
             "banners": db.query(BannerDB).count(),
             "proposals": db.query(ProposalDB).count(),
         }
+
+    def _parser_status_text(db: Session) -> str:
+        latest_ev = db.query(EventDB.updated_at).order_by(EventDB.updated_at.desc()).first()
+        latest_nw = db.query(NewsDB.updated_at).order_by(NewsDB.updated_at.desc()).first()
+        candidates = [x[0] for x in (latest_ev, latest_nw) if x and x[0]]
+        if not candidates:
+            return "Парсер готов к запуску"
+        last_dt = max(candidates)
+        mins = max(0, int((datetime.utcnow() - last_dt).total_seconds() // 60))
+        if mins < 1:
+            return "Парсер активен · обновлён только что"
+        if mins < 60:
+            return f"Парсер активен · {mins} мин назад"
+        hours = mins // 60
+        if hours < 24:
+            return f"Парсер активен · {hours} ч назад"
+        return f"Парсер активен · {last_dt.strftime('%d.%m.%Y')}"
 
     async def _save_upload(db: Session, upload: Optional[UploadFile]) -> Optional[str]:
         if not upload or not upload.filename:
@@ -925,17 +1176,27 @@ def create_admin_router(
         section_html = ""
         if active_tab == "events":
             eq = db.query(EventDB)
+            if cat and cat != "all":
+                eq = eq.filter(EventDB.category == cat)
             if q.strip():
                 like = f"%{q.strip()}%"
                 eq = eq.filter(EventDB.title.ilike(like) | EventDB.venue_name.ilike(like))
             events = eq.order_by(EventDB.updated_at.desc()).limit(100).all()
             cat_options = "".join(f'<option value="{_esc(c)}">{_esc(c)}</option>' for c in EVENT_CATEGORIES)
             age_options = "".join(f'<option value="{_esc(a)}">{_esc(a)}</option>' for a in AGE_RATINGS)
+            quick_cats = [("all", "Все"), ("Концерт", "Концерты"), ("Спектакль", "Спектакли"), ("Спорт", "Спорт"), ("Выставка", "Выставки"), ("Другое", "Другое")]
+            q_param = f"&q={quote(q)}" if q.strip() else ""
+            cat_pills_html = "".join(
+                f'<a class="cat-pill {"active" if cat == key else ""}" href="/admin?tab=events&cat={quote(key)}{q_param}">{label}</a>'
+                for key, label in quick_cats
+            )
+            status_text = _parser_status_text(db)
             rows = []
             for e in events:
+                proxied_cover = proxy_url(e.cover_url) if e.cover_url else ""
                 thumb = (
-                    f'<img class="thumb" src="{_esc(proxy_url(e.cover_url))}" alt="">'
-                    if e.cover_url
+                    f'<img class="thumb" src="{_esc(proxied_cover)}" alt="">'
+                    if proxied_cover
                     else '<div class="thumb"></div>'
                 )
                 price_label = "Бесплатно" if e.is_free else (f"от {e.min_price} ₽" if e.min_price else "Платно")
@@ -953,8 +1214,22 @@ def create_admin_router(
                             when_label = f"{d_fmt}, {t_raw}" if t_raw else d_fmt
                 elif e.period_start:
                     when_label = f"{e.period_start} — {e.period_end or ''}".strip(" —")
+                pv_json = json.dumps(
+                    {
+                        "cover": proxied_cover,
+                        "badges": [e.category, e.age_rating],
+                        "title": e.title,
+                        "meta": f"{when_label}\n{e.venue_name} · {e.venue_address}",
+                        "price": price_label,
+                        "ctaUrl": e.ticket_url or "",
+                        "ctaLabel": "Купить билет",
+                        "desc": (e.description or "")[:600],
+                        "editUrl": f"/admin/events/{e.id}/edit",
+                    },
+                    ensure_ascii=False,
+                )
                 rows.append(
-                    f"<tr>"
+                    f"<tr class='preview-row' data-preview='{_esc(pv_json)}'>"
                     f"<td style='width:76px'>{thumb}</td>"
                     f"<td><div class='item-title'>{_esc(e.title)}</div>"
                     f"<div class='item-meta'>{_esc(e.venue_name)} · {_esc(e.venue_address)}</div></td>"
@@ -963,24 +1238,24 @@ def create_admin_router(
                     f"<span class='badge'>{_esc(e.age_rating)}</span></td>"
                     f"<td><span class='price-text'>{_esc(price_label)}</span></td>"
                     f"<td><div class='actions'>"
-                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/events/{_esc(e.id)}/edit'>{ICONS['edit']}<span>Ред.</span></a>"
-                    f"<form method='post' action='/admin/events/{_esc(e.id)}/delete' style='margin:0'>"
+                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/events/{_esc(e.id)}/edit'>{ICONS['edit']}</a>"
+                    f"<form method='post' action='/admin/events/{_esc(e.id)}/delete' style='margin:0' onsubmit=\"return confirm('Удалить мероприятие?')\">"
                     f"<button class='btn btn-icon btn-icon-danger' title='Удалить' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
                 )
             table_body = (
                 f"<div class='table-wrap'><table><thead><tr>"
-                f"<th>Афиша</th><th>Мероприятие</th><th>Дата и время</th><th>Категория</th><th>Цена</th><th style='text-align:right'>Действия</th>"
+                f"<th>Афиша</th><th>Событие</th><th>Дата и время</th><th>Категория</th><th>Стоимость</th><th style='text-align:right'>Действия</th>"
                 f"</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
                 if rows
-                else "<div class='empty'>Мероприятия не найдены</div>"
+                else "<div class='empty'>Мероприятия по этому фильтру не найдены</div>"
             )
             section_html = f"""
             <div class="page-head">
               <div>
                 <h1>Афиша мероприятий</h1>
-                <p class="page-sub">Показано {len(events)} из {counts["events"]}</p>
+                <p class="page-sub">Показано {len(events)} из {counts["events"]} · нажмите на строку для предпросмотра</p>
               </div>
               <button class="btn btn-primary" type="button" onclick="toggleComposer('add-event-box')">
                 {ICONS["plus"]}<span>Добавить мероприятие</span>
@@ -1013,10 +1288,11 @@ def create_admin_router(
                 </div>
               </form>
             </div>
-            <div class="toolbar">
-              <div></div>
+            <div class="status-bar">
+              <div class="status-pill"><span class="status-dot"></span><span>{_esc(status_text)}</span></div>
               <form class="search-form" method="get" action="/admin">
                 <input type="hidden" name="tab" value="events">
+                <input type="hidden" name="cat" value="{_esc(cat)}">
                 <div class="search-box">
                   {ICONS["search"]}
                   <input type="text" name="q" value="{_esc(q)}" placeholder="Поиск по названию или площадке...">
@@ -1024,6 +1300,7 @@ def create_admin_router(
                 <button class="btn btn-secondary" type="submit">Найти</button>
               </form>
             </div>
+            <div class="cat-pills">{cat_pills_html}</div>
             <div class="panel">{table_body}</div>
             """
 
@@ -1038,12 +1315,14 @@ def create_admin_router(
 
             rows = []
             for n in news_items:
+                proxied_cover = proxy_url(n.cover_url) if n.cover_url else ""
                 thumb = (
-                    f'<img class="thumb" src="{_esc(proxy_url(n.cover_url))}" alt="">'
-                    if n.cover_url
+                    f'<img class="thumb" src="{_esc(proxied_cover)}" alt="">'
+                    if proxied_cover
                     else '<div class="thumb"></div>'
                 )
                 is_official = n.category == "official"
+                cat_label = "Официальная" if is_official else "Городская"
                 cat_badge = (
                     '<span class="badge badge-navy">Официальная</span>'
                     if is_official
@@ -1052,15 +1331,29 @@ def create_admin_router(
                 snippet = (n.content or "")[:105]
                 if len(n.content or "") > 105:
                     snippet += "…"
+                pv_json = json.dumps(
+                    {
+                        "cover": proxied_cover,
+                        "badges": [cat_label],
+                        "title": n.title,
+                        "meta": n.published_at_label,
+                        "price": "",
+                        "ctaUrl": n.external_url or "",
+                        "ctaLabel": "Открыть источник",
+                        "desc": (n.content or "")[:700],
+                        "editUrl": f"/admin/news/{n.id}/edit",
+                    },
+                    ensure_ascii=False,
+                )
                 rows.append(
-                    f"<tr>"
+                    f"<tr class='preview-row' data-preview='{_esc(pv_json)}'>"
                     f"<td style='width:76px'>{thumb}</td>"
                     f"<td><div class='item-title'>{_esc(n.title)}</div>"
                     f"<div class='item-meta'>{_esc(snippet)}</div></td>"
                     f"<td>{cat_badge}<div class='item-meta'>{_esc(n.published_at_label)}</div></td>"
                     f"<td><div class='actions'>"
-                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/news/{_esc(n.id)}/edit'>{ICONS['edit']}<span>Ред.</span></a>"
-                    f"<form method='post' action='/admin/news/{_esc(n.id)}/delete' style='margin:0'>"
+                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/news/{_esc(n.id)}/edit'>{ICONS['edit']}</a>"
+                    f"<form method='post' action='/admin/news/{_esc(n.id)}/delete' style='margin:0' onsubmit=\"return confirm('Удалить новость?')\">"
                     f"<button class='btn btn-icon btn-icon-danger' title='Удалить' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
@@ -1155,9 +1448,9 @@ def create_admin_router(
                     f"<div class='item-meta'>{_esc((s.description or '')[:100])}</div></td>"
                     f"<td>{kind}</td>"
                     f"<td><div class='actions'>"
-                    f"<a class='btn btn-icon' href='/admin/stories/{_esc(s.id)}/edit'>{ICONS['edit']}<span>Ред.</span></a>"
-                    f"<form method='post' action='/admin/stories/{_esc(s.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-icon btn-icon-danger' type='submit'>{ICONS['trash']}</button></form>"
+                    f"<a class='btn btn-icon' title='Редактировать' href='/admin/stories/{_esc(s.id)}/edit'>{ICONS['edit']}</a>"
+                    f"<form method='post' action='/admin/stories/{_esc(s.id)}/delete' style='margin:0' onsubmit=\"return confirm('Удалить сторис?')\">"
+                    f"<button class='btn btn-icon btn-icon-danger' title='Удалить' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
                 )
@@ -1260,8 +1553,8 @@ def create_admin_router(
                     f"<div class='item-meta'>{_esc(b.subtitle)}</div></td>"
                     f"<td>{link_html}</td>"
                     f"<td><div class='actions'>"
-                    f"<form method='post' action='/admin/banners/{_esc(b.id)}/delete' style='margin:0'>"
-                    f"<button class='btn btn-icon btn-icon-danger' type='submit'>{ICONS['trash']}</button></form>"
+                    f"<form method='post' action='/admin/banners/{_esc(b.id)}/delete' style='margin:0' onsubmit=\"return confirm('Удалить баннер?')\">"
+                    f"<button class='btn btn-icon btn-icon-danger' title='Удалить' type='submit'>{ICONS['trash']}</button></form>"
                     f"</div></td>"
                     f"</tr>"
                 )
