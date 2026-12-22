@@ -14,22 +14,45 @@ class EventSession {
   });
 
   factory EventSession.fromJson(Map<String, dynamic> json) => EventSession(
-        date: DateTime.parse(json['date']),
-        startTime: json['startTime'] ?? json['start_time'],
-        endTime: json['endTime'] ?? json['end_time'],
+        date: DateTime.parse(json['date'].toString()),
+        startTime: (json['startTime'] ?? json['start_time'])?.toString(),
+        endTime: (json['endTime'] ?? json['end_time'])?.toString(),
       );
+
+  static EventSession? tryFromJson(Map<String, dynamic> json) {
+    final rawDate = json['date']?.toString();
+    if (rawDate == null || rawDate.trim().isEmpty) return null;
+    final parsedDate = DateTime.tryParse(rawDate.trim());
+    if (parsedDate == null) return null;
+    return EventSession(
+      date: parsedDate,
+      startTime: (json['startTime'] ?? json['start_time'])?.toString(),
+      endTime: (json['endTime'] ?? json['end_time'])?.toString(),
+    );
+  }
 
   bool isCompleted(DateTime noyabrskNow) {
     if (endTime != null && endTime!.contains(':')) {
       final parts = endTime!.split(':');
-      final endDateTime = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        int.parse(parts[0]),
-        int.parse(parts[1]),
-      );
-      return noyabrskNow.isAfter(endDateTime);
+      if (parts.length >= 2) {
+        final hour = int.tryParse(parts[0].trim());
+        final minute = int.tryParse(parts[1].trim());
+        if (hour != null &&
+            minute != null &&
+            hour >= 0 &&
+            hour < 24 &&
+            minute >= 0 &&
+            minute < 60) {
+          final endDateTime = DateTime(
+            date.year,
+            date.month,
+            date.day,
+            hour,
+            minute,
+          );
+          return noyabrskNow.isAfter(endDateTime);
+        }
+      }
     }
     final nextMidnight = DateTime(date.year, date.month, date.day + 1);
     return noyabrskNow.isAfter(nextMidnight) ||
@@ -115,7 +138,8 @@ class EventModel {
       scheduleType: scheduleType,
       sessions: rawSessions
           .whereType<Map>()
-          .map((e) => EventSession.fromJson(Map<String, dynamic>.from(e)))
+          .map((e) => EventSession.tryFromJson(Map<String, dynamic>.from(e)))
+          .whereType<EventSession>()
           .toList(),
       periodStart: json['period_start'] != null
           ? DateTime.tryParse(json['period_start'])

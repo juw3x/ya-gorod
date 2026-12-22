@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -68,6 +66,7 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
   String? _scheduleError;
   String? _fileError;
   final List<PlatformFile> _files = [];
+  final Map<PlatformFile, int?> _fileSizes = {};
 
   @override
   void initState() {
@@ -191,13 +190,15 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
         errors.add('Максимум $_maxFiles файлов в одной заявке.');
         break;
       }
-      final bytes = (!kIsWeb && f.path != null) ? File(f.path!).lengthSync() : 0;
-      if (bytes > _maxFileSizeBytes) {
+      final bytes = await f.length();
+      if (bytes != null && bytes > _maxFileSizeBytes) {
         errors.add('Файл "${f.name}" превышает лимит 20 МБ.');
         continue;
       }
       _files.add(f);
+      _fileSizes[f] = bytes;
     }
+    if (!mounted) return;
     setState(() => _fileError = errors.isEmpty ? null : errors.join('\n'));
   }
 
@@ -231,7 +232,9 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
   String? _optionalUrlValidator(String? v) {
     if (v == null || v.trim().isEmpty) return null;
     final uri = Uri.tryParse(v.trim());
-    if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https')) {
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.isEmpty) {
       return 'Укажите ссылку с http:// или https://';
     }
     return null;
@@ -317,6 +320,7 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
       _scheduleError = null;
       _fileError = null;
       _files.clear();
+      _fileSizes.clear();
     });
   }
 
@@ -823,10 +827,10 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
                     ),
                   ..._files.asMap().entries.map((entry) {
                     final file = entry.value;
-                    final bytes = (!kIsWeb && file.path != null)
-                        ? File(file.path!).lengthSync()
-                        : 0;
-                    final kb = (bytes / 1024).toStringAsFixed(1);
+                    final bytes = _fileSizes[file];
+                    final sizeLabel = bytes == null
+                        ? 'Размер неизвестен'
+                        : '${(bytes / 1024).toStringAsFixed(1)} КБ';
                     return ListTile(
                       dense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -836,7 +840,7 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
                         style: inputTextStyle,
                       ),
                       subtitle: Text(
-                        '$kb КБ',
+                        sizeLabel,
                         style: const TextStyle(
                           fontSize: 10,
                           color: AppColors.textMuted,
@@ -848,8 +852,10 @@ class _ProposeEventScreenState extends State<ProposeEventScreen> {
                           size: 18,
                           color: AppColors.textMuted,
                         ),
-                        onPressed: () =>
-                            setState(() => _files.removeAt(entry.key)),
+                        onPressed: () => setState(() {
+                          final removed = _files.removeAt(entry.key);
+                          _fileSizes.remove(removed);
+                        }),
                       ),
                     );
                   }),

@@ -21,12 +21,14 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE events ADD COLUMN IF NOT EXISTS source_url VARCHAR"))
-        conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS content TEXT"))
-        conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS video_url VARCHAR"))
-        conn.execute(text("ALTER TABLE stories ADD COLUMN IF NOT EXISTS description TEXT"))
-        conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW()"))
-        conn.execute(text("ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW()"))
+        if engine.dialect.name == "postgresql":
+            conn.execute(text("ALTER TABLE events ADD COLUMN IF NOT EXISTS source_url VARCHAR"))
+            conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS content TEXT"))
+            conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS video_url VARCHAR"))
+            conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS gallery_urls JSON DEFAULT '[]'"))
+            conn.execute(text("ALTER TABLE stories ADD COLUMN IF NOT EXISTS description TEXT"))
+            conn.execute(text("ALTER TABLE news ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW()"))
+            conn.execute(text("ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT NOW()"))
         conn.execute(text("DELETE FROM stories WHERE preview_url LIKE '%picsum.photos%'"))
         conn.execute(text("DELETE FROM banners WHERE image_url LIKE '%picsum.photos%'"))
         conn.execute(text("DELETE FROM events WHERE source_url IS NULL AND cover_url LIKE '%picsum.photos%'"))

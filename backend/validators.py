@@ -1,6 +1,16 @@
 from datetime import datetime
 
-from config import ALLOWED_AGE_RATINGS, ALLOWED_CATEGORIES, TIME_RE, URL_RE
+from config import ALLOWED_AGE_RATINGS, ALLOWED_CATEGORIES, TIME_RE, is_safe_http_url
+
+
+def _to_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    if isinstance(value, (int, float)):
+        return value != 0
+    return str(value).strip().lower() in ("true", "1", "yes", "on")
 
 
 def validate_proposal_payload(data: dict) -> dict[str, str]:
@@ -38,13 +48,15 @@ def validate_proposal_payload(data: dict) -> dict[str, str]:
         ("ticket_url", ("ticket_url", "ticketUrl")),
     ):
         val = get_str(*keys)
-        if val and not URL_RE.match(val):
+        if val and not is_safe_http_url(val):
             errors[field] = "Ссылка должна начинаться с http:// или https://"
 
-    is_free = bool(data.get("is_free", data.get("isFree", False)))
+    is_free = _to_bool(data.get("is_free", data.get("isFree", False)))
     if not is_free:
         raw_price = data.get("price", data.get("min_price", data.get("minPrice")))
         try:
+            if isinstance(raw_price, bool):
+                raise ValueError("bool is not a price")
             price_val = int(raw_price)
             if price_val <= 0:
                 errors["price"] = "Стоимость должна быть больше 0"

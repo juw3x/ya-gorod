@@ -3,11 +3,18 @@ import os
 import uuid
 from typing import List
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from config import ALLOWED_EXTS, MAX_FILE_SIZE, MAX_FILES_COUNT, PRIVATE_PROPOSALS_DIR
+from auth import require_admin_api
+from config import (
+    ALLOWED_EXTS,
+    MAX_FILE_SIZE,
+    MAX_FILE_SIZE_MB,
+    MAX_FILES_COUNT,
+    PRIVATE_PROPOSALS_DIR,
+)
 from database import get_db
 from media import proxy_url, serialize_model
 from models import BannerDB, EventCreate, EventDB, NewsDB, ProposalDB, StoryDB
@@ -30,8 +37,8 @@ def get_home(db: Session = Depends(get_db)):
         {
             "id": s.id,
             "title": s.title,
-            "preview_url": s.preview_url,
-            "media_url": s.media_url,
+            "preview_url": proxy_url(s.preview_url),
+            "media_url": proxy_url(s.media_url),
             "is_video": bool(s.is_video),
             "description": s.description or s.title,
         }
@@ -61,7 +68,7 @@ def get_home(db: Session = Depends(get_db)):
             "id": b.id,
             "title": b.title,
             "subtitle": b.subtitle,
-            "image_url": b.image_url,
+            "image_url": proxy_url(b.image_url),
             "target_url": b.target_url,
         }
         for b in db.query(BannerDB).all()
@@ -94,23 +101,32 @@ def get_home(db: Session = Depends(get_db)):
 
 
 @router.get("/events")
-def list_events(offset: int = 0, limit: int = 20, db: Session = Depends(get_db)):
+def list_events(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     items = db.query(EventDB).order_by(EventDB.created_at.desc()).offset(offset).limit(limit).all()
     total = db.query(EventDB).count()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [serialize_model(e) for e in items]}
 
 
-@router.post("/events")
+@router.post("/events", dependencies=[Depends(require_admin_api)])
 def create_event(event: EventCreate, db: Session = Depends(get_db)):
     obj = EventDB(**event.model_dump())
     db.add(obj)
     db.commit()
     db.refresh(obj)
-    return obj
+    return serialize_model(obj)
 
 
 @router.get("/news")
-def list_news(category: str = "all", offset: int = 0, limit: int = 20, db: Session = Depends(get_db)):
+def list_news(
+    category: str = "all",
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     q = db.query(NewsDB)
     if category in ("official", "city"):
         q = q.filter(NewsDB.category == category)
@@ -138,41 +154,55 @@ async def create_proposal(
         errors["files"] = f"Максимум {MAX_FILES_COUNT} вложений"
 
     validated_files = []
-    for file in files:
-        ext = os.path.splitext(file.filename or "")[1].lower()
-        if ext not in ALLOWED_EXTS:
-            errors["files"] = f"Неподдерживаемый формат файла: {file.filename}"
-            break
-        content = await file.read()
-        if len(content) > MAX_FILE_SIZE:
-            errors["files"] = f"Файл {file.filename} превышает 10 МБ"
-            break
-        validated_files.append((ext, content))
+    if not errors:
+        for file in files:
+            ext = os.path.splitext(file.filename or "")[1].lower()
+            if ext not in ALLOWED_EXTS:
+                errors["files"] = f"Неподдерживаемый формат файла: {file.filename}"
+                break
+            content = await file.read(MAX_FILE_SIZE + 1)
+            if len(content) > MAX_FILE_SIZE:
+                errors["files"] = f"Файл {file.filename} превышает {MAX_FILE_SIZE_MB} МБ"
+                break
+            validated_files.append((ext, content))
 
     if errors:
         raise HTTPException(status_code=422, detail={"message": "Ошибка валидации заявки", "errors": errors})
 
-    saved_paths = []
-    for ext, content in validated_files:
-        filename = f"{uuid.uuid4().hex}{ext}"
-        with open(os.path.join(PRIVATE_PROPOSALS_DIR, filename), "wb") as f:
-            f.write(content)
-        saved_paths.append(f"private_proposals/{filename}")
+    os.makedirs(PRIVATE_PROPOSALS_DIR, exist_ok=True)
+    saved_paths: list[str] = []
+    written_full_paths: list[str] = []
+    try:
+        for ext, content in validated_files:
+            filename = f"{uuid.uuid4().hex}{ext}"
+            full_path = os.path.join(PRIVATE_PROPOSALS_DIR, filename)
+            with open(full_path, "wb") as f:
+                f.write(content)
+            written_full_paths.append(full_path)
+            saved_paths.append(f"private_proposals/{filename}")
 
-    proposal = ProposalDB(payload=data, file_urls=saved_paths)
-    db.add(proposal)
-    db.commit()
-    db.refresh(proposal)
+        proposal = ProposalDB(payload=data, file_urls=saved_paths)
+        db.add(proposal)
+        db.commit()
+        db.refresh(proposal)
+    except Exception:
+        db.rollback()
+        for path in written_full_paths:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        raise
     return {"id": proposal.id, "files": saved_paths}
 
 
-@router.post("/parser/run")
+@router.post("/parser/run", dependencies=[Depends(require_admin_api)])
 async def trigger_parser(db: Session = Depends(get_db)):
     result = await run_parse_cycle(db, EventDB, NewsDB)
     return {"status": "ok", **result}
 
 
-@router.post("/parser/reset")
+@router.post("/parser/reset", dependencies=[Depends(require_admin_api)])
 async def reset_and_reparse(db: Session = Depends(get_db)):
     db.query(EventDB).filter(EventDB.source_url.isnot(None)).delete()
     db.query(NewsDB).delete()

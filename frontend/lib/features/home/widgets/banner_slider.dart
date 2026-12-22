@@ -31,6 +31,25 @@ class _BannerSliderState extends State<BannerSlider> {
     _startTimer();
   }
 
+  @override
+  void didUpdateWidget(covariant BannerSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.banners.length != oldWidget.banners.length) {
+      if (widget.banners.isEmpty) {
+        _current = 0;
+        _timer?.cancel();
+      } else {
+        if (_current >= widget.banners.length) {
+          _current = widget.banners.length - 1;
+          if (_controller.hasClients) {
+            _controller.jumpToPage(_current);
+          }
+        }
+        _startTimer();
+      }
+    }
+  }
+
   void _startTimer() {
     _timer?.cancel();
     if (widget.banners.length <= 1) return;
@@ -81,6 +100,7 @@ class _BannerSliderState extends State<BannerSlider> {
             },
             itemBuilder: (context, index) {
               final banner = widget.banners[index];
+              final targetUri = AppFormatters.tryParseHttpUri(banner.targetUrl);
               final colors =
                   _fallbackGradients[index % _fallbackGradients.length];
               final isFirst = index == 0;
@@ -93,11 +113,10 @@ class _BannerSliderState extends State<BannerSlider> {
                   right: isDesktop ? (isLast ? 0 : 8) : (isLast ? side : 4),
                 ),
                 child: InteractiveScale(
-                  onTap: (banner.targetUrl == null ||
-                          banner.targetUrl!.trim().isEmpty)
+                  onTap: targetUri == null
                       ? null
                       : () => launchUrl(
-                            Uri.parse(banner.targetUrl!),
+                            targetUri,
                             mode: LaunchMode.externalApplication,
                           ),
                   child: ClipRRect(

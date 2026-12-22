@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ya_gorod/core/theme/app_theme.dart';
 import 'package:ya_gorod/core/utils/noyabrsk_time.dart';
 import 'package:ya_gorod/data/models/event_model.dart';
 import 'package:ya_gorod/features/not_found/not_found_screen.dart';
@@ -34,15 +35,42 @@ void main() {
     expect(paidEvent.formattedPrice, 'от 500 ₽');
   });
 
-  test('EventSession.isCompleted detects finished sessions', () {
+  test('EventSession.isCompleted detects finished sessions and handles invalid endTime', () {
     final session = EventSession(
       date: DateTime(2026, 11, 19),
       startTime: '18:00',
       endTime: '20:00',
     );
+    final brokenTime = EventSession(
+      date: DateTime(2026, 11, 19),
+      startTime: '18:00',
+      endTime: 'ab:cd',
+    );
 
     expect(session.isCompleted(DateTime(2026, 11, 19, 19, 30)), isFalse);
     expect(session.isCompleted(DateTime(2026, 11, 19, 20, 1)), isTrue);
+    expect(brokenTime.isCompleted(DateTime(2026, 11, 19, 23, 0)), isFalse);
+    expect(brokenTime.isCompleted(DateTime(2026, 11, 20, 0, 0)), isTrue);
+  });
+
+  test('EventSession.tryFromJson skips malformed dates safely', () {
+    expect(EventSession.tryFromJson({'date': 'not-a-date'}), isNull);
+    expect(EventSession.tryFromJson({'date': ''}), isNull);
+    final valid = EventSession.tryFromJson({'date': '2026-12-25', 'start_time': '19:00'});
+    expect(valid, isNotNull);
+    expect(valid!.startTime, '19:00');
+  });
+
+  test('AppFormatters validates HTTP URIs, source domains, and dates', () {
+    expect(AppFormatters.tryParseHttpUri('javascript:alert(1)'), isNull);
+    expect(AppFormatters.tryParseHttpUri('https://'), isNull);
+    expect(AppFormatters.tryParseHttpUri('https://example.com/news'), isNotNull);
+
+    expect(AppFormatters.extractSourceDomain(''), '');
+    expect(AppFormatters.extractSourceDomain('not-a-url'), '');
+    expect(AppFormatters.extractSourceDomain('https://www.rus-noyabrsk.ru/afisha'), 'Rus-noyabrsk.ru');
+
+    expect(AppFormatters.formatNewsDateLabel('32.01'), '32.01');
   });
 
   test('NoyabrskTime formats short date', () {

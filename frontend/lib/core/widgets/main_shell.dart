@@ -405,10 +405,6 @@ class AppDrawer extends StatelessWidget {
                           ),
                           onPressed: () => Navigator.pop(context),
                         ),
-                        if (kIsWeb) ...[
-                          const SizedBox(height: 16),
-                          const _DownloadAppButton(compact: false),
-                        ],
                       ],
                     ),
                   ),
@@ -522,10 +518,6 @@ class AppDrawer extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (kIsWeb) ...[
-                          const SizedBox(height: 16),
-                          const _DownloadAppButton(compact: false),
-                        ],
                       ],
                     ),
                   ),
@@ -537,10 +529,6 @@ class AppDrawer extends StatelessWidget {
                       children: [
                         Text('2026, Я – Город', style: AppTypography.menuLink),
                         Text('Ноябрьск', style: AppTypography.menuLink),
-                        if (kIsWeb) ...[
-                          const SizedBox(height: 16),
-                          const _DownloadAppButton(compact: false),
-                        ],
                       ],
                     ),
                   ),

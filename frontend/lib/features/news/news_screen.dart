@@ -399,7 +399,12 @@ class _InlineVideoBoxState extends State<_InlineVideoBox> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
+    final videoUri = AppFormatters.tryParseHttpUri(widget.videoUrl);
+    if (videoUri == null) {
+      _failed = true;
+      return;
+    }
+    _controller = VideoPlayerController.networkUrl(videoUri)
       ..setLooping(true)
       ..initialize().then((_) {
         if (!mounted) return;
@@ -484,7 +489,7 @@ class _InlineVideoBoxState extends State<_InlineVideoBox> {
 }
 
 bool _shouldShowSource(String externalUrl, String sourceDomain) {
-  if (externalUrl.trim().isEmpty) return false;
+  if (externalUrl.trim().isEmpty || sourceDomain.trim().isEmpty) return false;
   final lower = sourceDomain.toLowerCase();
   if (lower.contains('t.me') || lower.contains('telegram')) return false;
   return true;
@@ -905,10 +910,12 @@ class NewsDetailScreen extends StatelessWidget {
                       if (showSource) ...[
                         const SizedBox(height: 24),
                         GestureDetector(
-                          onTap: () => launchUrl(
-                            Uri.parse(item.externalUrl),
-                            mode: LaunchMode.externalApplication,
-                          ),
+                          onTap: () {
+                            final uri = AppFormatters.tryParseHttpUri(item.externalUrl);
+                            if (uri != null) {
+                              launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          },
                           child: Text(
                             sourceDomain,
                             style: const TextStyle(

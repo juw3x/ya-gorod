@@ -69,10 +69,21 @@ class ApiRepository {
     required Map<String, dynamic> payload,
     required List<PlatformFile> files,
   }) async {
+    const maxFileSizeBytes = 20 * 1024 * 1024;
     final multipartFiles = <MultipartFile>[];
     for (final f in files) {
       if (!kIsWeb && f.path != null) {
-        multipartFiles.add(await MultipartFile.fromFile(f.path!, filename: f.name));
+        multipartFiles.add(
+          await MultipartFile.fromFile(f.path!, filename: f.name),
+        );
+      } else {
+        final bytes = await f.readAsBytes();
+        if (bytes.length > maxFileSizeBytes) {
+          throw Exception('Файл "${f.name}" превышает лимит 20 МБ.');
+        }
+        multipartFiles.add(
+          MultipartFile.fromBytes(bytes, filename: f.name),
+        );
       }
     }
 

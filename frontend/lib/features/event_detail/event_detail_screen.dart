@@ -24,9 +24,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.event.videoUrl != null && widget.event.videoUrl!.isNotEmpty) {
-      final ctrl =
-          VideoPlayerController.networkUrl(Uri.parse(widget.event.videoUrl!));
+    final videoUri = AppFormatters.tryParseHttpUri(widget.event.videoUrl);
+    if (videoUri != null) {
+      final ctrl = VideoPlayerController.networkUrl(videoUri);
       _videoController = ctrl;
       ctrl.initialize().then((_) {
         if (mounted) setState(() {});
@@ -96,10 +96,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _openMap(EventModel event) async {
-    final target = (event.mapUrl != null && event.mapUrl!.trim().isNotEmpty)
-        ? event.mapUrl!.trim()
-        : 'https://yandex.ru/maps/?text=${Uri.encodeComponent('Ноябрьск, ${event.venueAddress.isNotEmpty ? event.venueAddress : event.venueName}')}';
-    await launchUrl(Uri.parse(target), mode: LaunchMode.externalApplication);
+    final safeMapUri = AppFormatters.tryParseHttpUri(event.mapUrl);
+    final uri = safeMapUri ??
+        Uri.parse(
+          'https://yandex.ru/maps/?text=${Uri.encodeComponent('Ноябрьск, ${event.venueAddress.isNotEmpty ? event.venueAddress : event.venueName}')}',
+        );
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   void _openGalleryPreview(BuildContext context, String url) {
@@ -142,6 +144,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final event = widget.event;
     final isDesktop = AppBreakpoints.isDesktop(context);
     final priceText = event.displayPrice;
+    final ticketUri = AppFormatters.tryParseHttpUri(event.ticketUrl);
     final headerDate = _headerDateBadge(event);
     final sliderImages = <String>[
       ...event.galleryUrls,
@@ -638,8 +641,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     height: isDesktop ? 380 : 326,
                     onImageTap: (url) => _openGalleryPreview(context, url),
                   ),
-                if (priceText != null ||
-                    (event.ticketUrl != null && event.ticketUrl!.isNotEmpty))
+                if (priceText != null || ticketUri != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
                     child: Row(
@@ -665,12 +667,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                             ),
                           ),
-                        if (priceText != null &&
-                            event.ticketUrl != null &&
-                            event.ticketUrl!.isNotEmpty)
+                        if (priceText != null && ticketUri != null)
                           const SizedBox(width: 8),
-                        if (event.ticketUrl != null &&
-                            event.ticketUrl!.isNotEmpty)
+                        if (ticketUri != null)
                           PrimaryGradientButton(
                             label: 'Купить билет',
                             height: 48,
@@ -678,7 +677,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             expand: false,
                             padding: const EdgeInsets.symmetric(horizontal: 24),
                             onTap: () => launchUrl(
-                              Uri.parse(event.ticketUrl!),
+                              ticketUri,
                               mode: LaunchMode.externalApplication,
                             ),
                           ),

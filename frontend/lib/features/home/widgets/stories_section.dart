@@ -260,20 +260,32 @@ class _StoryViewerState extends State<_StoryViewer> {
   }
 
   Future<void> _initMedia() async {
-    await _videoController?.dispose();
+    final prev = _videoController;
     _videoController = null;
-    final story = widget.stories[_index];
-    if (story.isVideo && story.mediaUrl != null) {
-      final ctrl = VideoPlayerController.networkUrl(Uri.parse(story.mediaUrl!));
+    await prev?.dispose();
+    if (!mounted) return;
+    final requestedIndex = _index;
+    final story = widget.stories[requestedIndex];
+    final mediaUri = story.isVideo ? AppFormatters.tryParseHttpUri(story.mediaUrl) : null;
+    if (mediaUri != null) {
+      final ctrl = VideoPlayerController.networkUrl(mediaUri);
       _videoController = ctrl;
       try {
         await ctrl.initialize();
+        if (!mounted || _index != requestedIndex || _videoController != ctrl) {
+          await ctrl.dispose();
+          return;
+        }
         await ctrl.setLooping(false);
         await ctrl.play();
-        if (mounted) setState(() {});
+        if (mounted && _index == requestedIndex && _videoController == ctrl) {
+          setState(() {});
+        }
       } catch (_) {
+        if (_videoController == ctrl) {
+          _videoController = null;
+        }
         await ctrl.dispose();
-        _videoController = null;
       }
     }
   }

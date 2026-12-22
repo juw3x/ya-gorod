@@ -219,14 +219,24 @@ class AppIcons {
 }
 
 class AppFormatters {
-  static String extractSourceDomain(String url) {
-    final trimmed = url.trim();
-    if (trimmed.isEmpty) return 'Lenta.ru';
+  static Uri? tryParseHttpUri(String? url) {
+    final trimmed = url?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
     final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return uri;
+  }
+
+  static String extractSourceDomain(String url) {
+    final uri = tryParseHttpUri(url);
     var host = uri?.host.trim() ?? '';
-    if (host.isEmpty) return 'Lenta.ru';
+    if (host.isEmpty) return '';
     if (host.startsWith('www.')) host = host.substring(4);
-    if (host.isEmpty) return 'Lenta.ru';
+    if (host.isEmpty) return '';
     return host[0].toUpperCase() + host.substring(1);
   }
 
@@ -261,6 +271,9 @@ class AppFormatters {
               : int.parse(yearRaw));
       final time = dotMatch.group(4);
       final dt = DateTime(year, month, day);
+      if (dt.year != year || dt.month != month || dt.day != day) {
+        return s.toUpperCase();
+      }
       final dayMonth = DateFormat('d MMMM', 'ru').format(dt).toUpperCase();
       return time != null ? '$dayMonth, $time' : dayMonth;
     }
